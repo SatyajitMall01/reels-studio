@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Reel-local (men-sit-alone): render the v5b colour target video: each shot of the approved v5 master normalised to the
-director's iz_hxn reference band and given the ref2 look (tools/ref2_match.py), per shot stats from 6 mid frames.
+director's second reference band and given the ref2 look (tools/ref2_match.py), per shot stats from 6 mid frames.
 The Premiere V1 values are then solved against it (tools/fit_v1_grade.py --target … --cube msa_look_ref2).
 Usage (studio root): .venv/bin/python projects/men-sit-alone/tools/render_ref2_target.py
 """

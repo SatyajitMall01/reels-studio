@@ -6,7 +6,7 @@
 | Reel type | music-montage, playbook cinematic-montage with overrides (25 fps, full 9:16, AI close-ups and characters labelled, 4K master + 1080 Instagram file) |
 | Arch version | 0.12.0 at start, 0.12.1 adopted 2026-11-25; the studio was at 0.13.0 at approval |
 | Rounds to approval | 2026-11-15 → 11-29. Interview 11-15, then the transition pipeline research (11-22). **Checkpoint 1** p1 → p2 approved 11-23. Premiere v2/v2b, then back to previews: p3, p3b, p4, p4b–d. **Round 5 ran 24 offline previews (p5 → p5x)** on realism, depth, colour and the ending; p5x approved 11-29 ("Nice"). Premiere 4K: v5 (review FAIL on the end fade → PASS), v5b on the director's notes after his 4K test (review FAIL ×2: chai grain, eye boil, eye softness → PASS), v5b approved; then v5c (the hero's face, a sharpened IG file; PASS). **v5c + package approved 11-29**; cover A picked from four designed options. 25 review reports, several with re-checks. Not posted yet (posting when the director asks) |
-| Final runtime | 30.09 s, 13 shots: 6 the director's own (bookseller, bus stop, C087 phone, priest, vendor, the long-exposure hero); 6 AI (bench, eye insert, jetty silhouette, night portrait, the old man and his eyes, the old man made from his real frames); 1 Pexels stock (chai, 100 fps true slow motion). 2160×3840 25p master, graded in Premiere (Lumetri + ASC CDL per clip, masked face Lumetri on three shots, the iz_hxn reference look as a .cube on V3). AI spend: 373 Higgsfield credits (57 ledger entries), plus earlier OpenRouter drafts |
+| Final runtime | 30.09 s, 13 shots: 6 the director's own (bookseller, bus stop, C087 phone, priest, vendor, the long-exposure hero); 6 AI (bench, eye insert, jetty silhouette, night portrait, the old man and his eyes, the old man made from his real frames); 1 Pexels stock (chai, 100 fps true slow motion). 2160×3840 25p master, graded in Premiere (Lumetri + ASC CDL per clip, masked face Lumetri on three shots, the second reference look as a .cube on V3). AI spend: 373 Higgsfield credits (57 ledger entries), plus earlier OpenRouter drafts |
 
 ## What worked (keep doing)
 - **A numeric model of Lumetri** (49 chart renders, `tools/calib_chart.py`, `tools/calib_fit.py`).
@@ -68,7 +68,7 @@ What the director asked for in more than one round. These are likely candidates 
   - AI shots read higher contrast, and blue frames made faces dull.
   
   He wants one reel-wide look matched per shot, with brown faces kept bright and warm.
-- **Reference looks by link:** kowalskyprod "Autumn", then iz_hxn ("these effects and colours wherever they match"). Measure the reference's frames and match per shot; don't pick a preset.
+- **Reference looks by link:** a first colour reference, then a second reference ("these effects and colours wherever they match"). Measure the reference's frames and match per shot; don't pick a preset.
 - **Depth and crispness:** real lens-like depth, not row blur; sharp subjects. No upscaling (no Topaz).
 - **Faces readable:** lift faces, but evenly (masks only where they don't show); skin brown, not olive, orange or pink.
 - **Test on Instagram before trusting a file** (the 4K test). Ask for the test link so it can be measured.

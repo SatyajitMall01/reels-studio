@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reel-local (men-sit-alone): the v5b colour target (director, 2026-11-29: the iz_hxn "Cinematic Fashion Frames" reel as
+"""Reel-local (men-sit-alone): the v5b colour target (director, 2026-11-29: the second reference reel as
 the colour reference: "these effects and colour scheme wherever they match"; "different frames need to look similar; AI
 frames have higher contrast; blue frames make the character dull and dark").
 

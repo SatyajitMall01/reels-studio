@@ -83,3 +83,6 @@ __pycache__/
 *.pyc
 *.log
 scripts/bin/
+
+# Consent records (a person's name, contact details, signed forms): local only, Markdown included
+projects/*/consent/

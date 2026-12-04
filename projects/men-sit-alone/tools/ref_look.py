@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reel-local (men-sit-alone): the director's colour reference (Instagram reel DfzgRHHt8DH, kowalskyprod
+"""Reel-local (men-sit-alone): the director's colour reference (the first reference creator
 "Autumn color grade": S-Log2 → Rec.709 → LUT → HUES → FINAL), rebuilt as a look we can apply to every shot.
 
 Measured on the reel's own stage frames (analysis/ref_kowalsky/, Rec.709 vs FINAL):

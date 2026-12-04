@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reel-local (men-sit-alone): bake the approved look (tools/ref_look.py, the director's kowalskyprod reference, p5l
+"""Reel-local (men-sit-alone): bake the approved look (tools/ref_look.py, the director's first colour reference, p5l
 strength 0.45) into 3D LUTs for the V3 adjustment layer's Lumetri Creative → Look (Browse…).
 
 With no subject matte, ref_look.look() is a pure per-pixel transform, so it bakes exactly. Each cube holds the look

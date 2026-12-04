@@ -38,7 +38,7 @@ Still open (asked in chat): idea, footage location, audience, references, which 
   - **Measured flicker ≥ 1 %** on C067, C075, C076, C080, C084, C085, C086, C088 and **C089 (4.5 %)**. The daylight ones don't matter; avoid C089, which C090 replaces.
 - `analyze_footage.py`: overview sheets and summary. Orientation checked by eye both ways: 16 clips need +90, 12 need −90, 4 are vertical (`analysis/orientation.json`).
 - Reference teardown: 8.94 s, 3 cuts, median shot 2.24 s, 0 flashes, luma 0.24, R−B −0.055, −14 LUFS.
-- **Audio page checked (Phase 1 rule):** Original audio by framesbysrijan, 8.8 s, used in 279 reels. It's a clip of "Kaahe Mose" (Priyansh). **The audio is shorter than the planned 60 s**, so this goes to the director in Round 2.
+- **Audio page checked (Phase 1 rule):** Original audio by the reference creator, 8.8 s, used in about 280 reels. It's a clip of a released song. **The audio is shorter than the planned 60 s**, so this goes to the director in Round 2.
 - The reference has **no transitions**, while the plan is light-led transitions plus one build. Noted for the director, not re-asked.
 
 ## Round 2 — Director answers (2026-11-22)
@@ -222,7 +222,7 @@ p4d passed the review gate (`analysis/review_p4d.md`). The director's notes on i
 5. **Hero "more accurate"** → regenerated with walkers at mid distance; long exposure v8 (median plate + interpolated streaks).
 6. **Old man "recreate for depth"** → an 85 mm f/1.4 re-shoot of his frame (GPT Image) animated by Kling.
 7. **"End on the old man's eyes"** → the night scooter ending is out; it ends on an extreme close-up of his eyes lifting into the lens.
-8. **Colour**: "not cinematic yet", then the reference reel kowalskyprod "Autumn color grade" (Instagram DfzgRHHt8DH), "across all shots".
+8. **Colour**: "not cinematic yet", then the reference reel a colour-grade reel the director sent, "across all shots".
    - Measured on its stage frames (`analysis/ref_kowalsky/`); rebuilt as `tools/ref_look.py`:
      - tone: median 0.47 → 0.17, with deep blacks;
      - yellows and oranges move to rust;
