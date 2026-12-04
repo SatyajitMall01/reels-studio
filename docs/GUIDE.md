@@ -457,6 +457,7 @@ AI video is the **last step** of the bad-footage ladder, for shots the footage c
 - `quality_probe.py`: each shot's grain, busyness, flicker and cadence against the director's saved references (`studio/reference-targets.json`). Grain above the line fails; the rest get a full-rate strip;
 - `camera_fidelity.py`: each shot against its camera file;
 - `sfx_sync.py`: every placed sound found in the export;
+- `fused_check.py`: an effect placed on the music's own hit, checked against the sound plan (only on a reel with cut-in sound);
 - `render_diff.py`: what changed since the last reviewed version;
 - 2 fps review sheets, plus full-rate strips of the hook, the designed spans, every shot marked REVIEW and every quality WARN.
 
@@ -564,6 +565,8 @@ Run Python tools with the studio's environment: `./.venv/bin/python scripts/<too
 | `frame_scan.py` | Every-frame scan for short defects |
 | `motion_audit.py` | Shake, jerk, jumps and step-print holds per shot |
 | `sfx_sync.py` | Finds every placed sound effect in the export's audio |
+| `sound_plan.py` | Cut-in sound, a brief option on a music-led reel: places and levels each effect against the song |
+| `fused_check.py` | Checks an effect that sits on the song's own hit, for the pregate |
 | `render_diff.py` | What changed between two renders |
 | `watch.py` | Watches a video without playing it: 2 fps contact sheets with the waveform |
 | `cut_view.sh` | Filmstrip and waveform for a time range |

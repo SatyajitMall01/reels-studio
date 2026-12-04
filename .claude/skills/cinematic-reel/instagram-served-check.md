@@ -10,7 +10,7 @@ Measured on 2026-11-15 (`studio/reviews/quality-diagnosis-2026-11-15.md`):
 | Goddess, Pujo | `vp9-basic-gen2` 1080p at 2.8–3.2 Mb/s, keeping 83–95 % of the export's detail |
 | Most references | `r2evevp9 … q20–q90` (the advanced ladder) |
 
-Run this **after the director posts**, read-only, in Claude in Chrome (the director's signed-in browser), on the reel's page `https://www.instagram.com/<handle>/reel/<code>/`. Record the results in `project.md`.
+Run this **after the director posts**, read-only, in Claude in Chrome (the director's signed-in browser), on the reel's page `https://www.instagram.com/<handle>/reel/<code>/`. Record the results in `project.md`. Ask the director for the reel's link as soon as it's posted. A test upload the director made privately (a draft, close friends, or deleted) can't be checked: ask for the link at upload-test time (men-sit-alone, 2026-11-29: a 4K test looked soft on Instagram and couldn't be measured).
 
 **Instagram's CSP blocks `eval`.** Pass each snippet to `javascript_tool` as it is. Don't store code and eval it later.
 

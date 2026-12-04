@@ -6,7 +6,7 @@
 | Arch version | 0.10.2 |
 | Type | script |
 | Severity | polish (a false FAIL on the upload file) |
-| Status | open |
+| Status | done (v0.23.0) |
 
 ## What happened
 The director chose to add the soundtrack in Instagram (library song) at upload. This is a `music-montage` reel, and its natural sound was muted from v3b on (CLAUDE.md §4c allows "muted or ≤ −20 dB"). So the `_IG` file carries a silent stereo track.
@@ -28,4 +28,7 @@ The `ig-quiet` profile assumes quiet natural sound under the music Instagram add
 - `pregate.py` passes the flag through when the brief's reel type is `music-montage` and the audio route is "added in Instagram".
 
 ## HQ decision
-<!-- HQ fills this in. -->
+**Done** (HQ, 2026-12-03).
+- **Added in v0.23.0** (minor; safe mid-reel: a new optional profile): `verify_render.py --profile ig-silent` (exactly one audio track, AAC, 48 kHz, stereo, and silent: true peak under −80 dBTP; no loudness row), passed through by `pregate.py --profile`. CLAUDE.md §4c and §5, `SKILL.md` and `review-gate.md` name it.
+- **Tested.** 11 real files under `mix` and `ig-quiet`: the old and the new script give the same result. 5 of 5 real muted `_IG` files pass and 6 of 6 files with sound fail. Made-up files: a leftover 60 or 70 dB down fails; 80 or 90 dB down and 1-LSB noise pass; no track, mono, 44.1 kHz, two tracks and AC-3 fail. This CR's own command returns 0 with `ig-silent` and 1 with `ig-quiet`.
+- **Not done.** The pregate doesn't read the brief to choose the profile: the editor passes the flag. A real muted export that isn't digital silence is untested.

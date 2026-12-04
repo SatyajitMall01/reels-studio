@@ -16,6 +16,10 @@ whether the file is there:
              after the mix, so a few dB above the plan is normal)
   masking    its best frequency band against the rest of the mix over its loudest 250 ms; below −10 dB in every
              band                                                                     WARN "masked: listen"
+  fused      a cue marked `"fused": true` (sound_plan.py put the hit on the song's own hit, so no waveform of its own is
+             left to find): searched like the rest, and its PSR and offset kept for the record, but its verdict is
+             FUSED and it counts toward neither FAIL / WARN nor the exit code. scripts/fused_check.py reads it in
+             its band instead (the pregate runs that).
 Measured 2026-11-12 (HQ, studio v0.11.0) on kolkata v6 / v6_3 (from their EDLs) and puja-night-2 v5c: all 13 real
 placements found and on frame (PSR 9.9–200; the 9.9 is a sub-bass boom, matched by level), all 8 fakes rejected (the
 same files at wrong times: PSR 3.6–11.4, and the two in the 8–15 band fitted 19 dB under the plan). A needle drop
@@ -31,7 +35,8 @@ stays for picking sounds (`sfx_fetch.py --rank`, `earshot find`) and, with --she
 The sound effects come from the EDL's `audio` list (every entry shorter than --max-s, so music and guide tracks are
 skipped) or from a cue sheet with the same keys:
   [{"id": "boom", "file": "assets/sfx/x.wav", "start": 3.80, "in": 0.0, "dur": 1.2, "gain_db": -16}]
-start = where the file's `in` point sits on the timeline, as in the EDL.
+start = where the file's `in` point sits on the timeline, as in the EDL. sound_plan.py's cues.json (an object whose
+`cues` list has these keys, plus `fused`) is read as it is.
 
 Writes into -o: sfx_sync.json and SFX_SYNC.md (and sound_sheet.png with --sheet). Exit 1 on any FAIL.
 
@@ -69,7 +74,12 @@ BAND_EDGES = np.geomspace(80, 7900, 19)      # 18 log-spaced bands, ~1/3 octave
 
 
 def decode(path: Path, start: float = 0.0, dur: float | None = None) -> np.ndarray:
-    cmd = ["ffmpeg", "-v", "error", "-nostdin", "-ss", f"{max(0.0, start):.4f}", "-i", str(path)]
+    # -ss AFTER -i (decode, then cut), as sound_plan.py does. Before -i it dropped the first 1,024 samples (21.3 ms) of
+    # an audio-only AAC file even at start 0, and landed up to 50 ms off inside an MP3 (sound-study-01 analysis/ss_check;
+    # measured again 2026-12-04 on WAV, .m4a, MP3 and MP4 with video: each now gives the samples from the asked start).
+    cmd = ["ffmpeg", "-v", "error", "-nostdin", "-i", str(path)]
+    if start > 0:
+        cmd += ["-ss", f"{start:.6f}"]
     if dur is not None:
         cmd += ["-t", f"{dur:.4f}"]
     cmd += ["-vn", "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"]
@@ -110,7 +120,7 @@ def load_entries(a) -> list[dict]:
             continue
         out.append({"id": e.get("id") or f"{Path(e['file']).stem[:28]}@{float(e['start']):g}", "file": f,
                     "start": float(e["start"]), "in": float(e.get("in", 0.0)), "len": length,
-                    "gain_db": e.get("gain_db")})
+                    "gain_db": e.get("gain_db"), "fused": bool(e.get("fused"))})
     return out
 
 
@@ -185,6 +195,16 @@ def check(x: np.ndarray, e: dict, fps: float) -> dict:
             + ("".join(f"; {n}" for n in notes))}
 
 
+FUSED_WHY = "on the song's own hit: sfx_sync can't separate it; fused_check.py reads it in its band"
+
+
+def as_fused(r: dict) -> dict:
+    """a cue the sound plan marked `fused`: it was searched like any other and its numbers stay for the record, with
+    what the search said in `searched`, but it isn't judged here. FUSED counts toward neither FAIL / WARN nor the exit
+    code: scripts/fused_check.py reads the cue's level in its own band."""
+    return {**r, "verdict": "FUSED", "why": FUSED_WHY, "searched": f"{r['verdict']}: {r['why']}"}
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("export", type=Path)
@@ -207,13 +227,14 @@ def main() -> None:
         print("SKIP · no sound effects in the list")
         return
     x = decode(a.export)
-    rows = [check(x, e, fps) for e in sorted(entries, key=lambda e: e["start"])]
+    rows = [as_fused(check(x, e, fps)) if e["fused"] else check(x, e, fps) for e in sorted(entries, key=lambda e: e["start"])]
     sheet = None
     if a.sheet:
         from earshot_util import earshot_bin
         exe = earshot_bin()
         cues = a.out / "cues_earshot.json"
-        cues.write_text(json.dumps({"fps": fps, "events": [{"t": r.get("actual_start", r["planned_start"]), "id": r["id"]}
+        cues.write_text(json.dumps({"fps": fps, "events": [{"t": r["planned_start"] if r["verdict"] == "FUSED" else r.get("actual_start", r["planned_start"]),
+                                                              "id": r["id"]}
                                                              for r in rows]}))
         if exe:
             p = subprocess.run([exe, "sheet", str(a.export), "-o", str(a.out / "sound_sheet.png"), "--cues", str(cues)],
@@ -223,22 +244,25 @@ def main() -> None:
             sheet = "earshot not installed (setup.sh)"
     fails = [r for r in rows if r["verdict"] == "FAIL"]
     warns = [r for r in rows if r["verdict"] == "WARN"]
+    fused = [r for r in rows if r["verdict"] == "FUSED"]          # not judged here
     verdict = "FAIL" if fails else ("WARN" if warns else "PASS")
     (a.out / "sfx_sync.json").write_text(json.dumps({"export": str(a.export), "fps": fps, "verdict": verdict,
                                                      "sounds": rows, "sheet": sheet}, indent=1))
     md = [f"# SFX sync: {a.export.name}", "",
-          f"**{verdict}** · {len(rows) - len(fails) - len(warns)} PASS, {len(warns)} WARN, {len(fails)} FAIL of "
-          f"{len(rows)} sound effects · {fps:g} fps", "",
+          f"**{verdict}** · {len(rows) - len(fails) - len(warns) - len(fused)} PASS, {len(warns)} WARN, {len(fails)} FAIL"
+          + (f", {len(fused)} FUSED" if fused else "") + f" of {len(rows)} sound effects · {fps:g} fps", "",
           "| planned (s) | sound | verdict | why | PSR | offset (frames) | level (dB) | best band over mix (dB) |",
           "|---|---|---|---|---|---|---|---|"]
     md += [f"| {r['planned_start']:g} | {r['id']} | {r['verdict']} | {r['why']} | {r.get('psr', '')} | "
            f"{r.get('offset_frames', '')} | {r.get('played_gain_db', '')} | {r.get('best_band_over_mix_db', '')} |" for r in rows]
     md += ["", "Each file's own waveform is found in the export's audio: offsets and levels are measurements, not "
-           "guesses. A WARN for masking is a lead: listen at that time." + (f" Picture: {sheet}." if sheet else "")]
+           "guesses. A WARN for masking is a lead: listen at that time." + (f" Picture: {sheet}." if sheet else "")
+           + (" A FUSED effect sits on the song's own hit, where its waveform can't be told from the song's: it isn't "
+              "judged here, scripts/fused_check.py reads it in its band." if fused else "")]
     (a.out / "SFX_SYNC.md").write_text("\n".join(md) + "\n")
     for r in rows:
         print(f"{r['verdict']:4s} {r['planned_start']:8.2f}  {r['id'][:34]:34s} {r['why']}")
-    print(f"\n{verdict} · {a.out / 'SFX_SYNC.md'}")
+    print(f"\n{verdict} · {a.out / 'SFX_SYNC.md'}" + (f" · {len(fused)} fused, not judged here: fused_check.py" if fused else ""))
     sys.exit(1 if fails else 0)
 
 

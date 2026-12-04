@@ -16,6 +16,8 @@ projects/*/raw/
 projects/*/references/
 projects/*/renders/
 projects/*/analysis/
+# HQ test output (pause maps of reference reels and of a reel's voiceover): carries their words
+projects/_hqtest/pause_map/
 projects/*/transcripts/
 projects/*/audio/
 projects/*/music/
@@ -40,6 +42,9 @@ assets/**/*
 # setup.sh creates director-profile.md from director-profile.example.md; scripts append to the ledgers.
 studio/director-profile.md
 studio/ledger/*.jsonl
+# Style profiles (scripts/learn_style.py): the director's taste, measured from other people's reels
+studio/styles/*
+!studio/styles/README.md
 # Set aside (studio/BACKLOG.md): unreviewed Gemini additions, one of which publishes to Instagram directly
 GEMINI_IG_STUDIO_INTEGRATION.md
 scripts/gemini_ig_studio_cli.py
@@ -59,6 +64,7 @@ scripts/gemini_setup_premiere_mcp.sh
 .claude/skills/*
 !.claude/skills/cinematic-reel/
 !.claude/skills/studio-hq/
+!.claude/skills/learn-style/
 # Imported and modified with studio fixes (MIT, licence in the folder): tracked as a studio fork, not reinstalled.
 !.claude/skills/ffmpeg-color-grading-chromakey/
 !.claude/skills/film-emulation-prompts/

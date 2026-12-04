@@ -9,14 +9,20 @@ frame_scan.py and the review gate judge the pictures; this checks the encoded fi
             inside an --allow-black T0-T1 span (a fade-in, a dip to black, a black title card)
   freeze    frozen stretches ≥ 0.5 s (freezedetect): a warning, since a hold can be deliberate
   timing    duration vs --expect (±1 frame); audio vs video length (≤ 0.12 s)
-  audio     present and not silent; loudness by profile:
+  audio     present and not silent (ig-silent: present and silent); loudness by profile:
               mix       integrated −14 LUFS ±2 (Instagram normalises around there) and true peak ≤ −1 dBTP
               ig-quiet  the no-music upload version (the music is added in Instagram): true peak ≤ −1 dBTP only
+              ig-silent the upload version with the guide music muted and nothing else on the track (CLAUDE.md §4c).
+                        The track must be there (one AAC track, 48 kHz, stereo, as encode_master.py writes it) and
+                        silent: a muted track reads −inf, and a true peak under −80 dBTP still counts. Any sound
+                        fails: mute it, or use ig-quiet when natural sound or effects are meant to play.
+                        Every picture and timing check is the same as in the other profiles
 Writes VERIFY.md and render-sheet.png next to the file (or into --out). Exit 1 if any check FAILs.
 
 Usage:
   ./.venv/bin/python scripts/verify_render.py projects/<reel>/renders/exports/<reel>_v3_mix.mp4 [--fps 25] [--expect 49.76]
   ./.venv/bin/python scripts/verify_render.py <reel>_v3_IG.mp4 --profile ig-quiet
+  ./.venv/bin/python scripts/verify_render.py <reel>_v3_IG.mp4 --profile ig-silent   # guide muted: a silent track on purpose
   ./.venv/bin/python scripts/verify_render.py <reel>_v3_phone.mp4 --min-mbps <floor>   # the floor encode_master.py --phone prints
   ./.venv/bin/python scripts/verify_render.py <file> --fix-tags        # writes <file>_tagged.mp4
   ./.venv/bin/python scripts/verify_render.py <file> --fix-loudness    # mix profile: writes <file>_-14LUFS.mp4 (picture copied)
@@ -30,6 +36,10 @@ import subprocess
 import sys
 from pathlib import Path
 
+# ig-silent: a true peak under this is silence. A muted track reads −inf and 1-LSB white noise about −86 dBTP;
+# a mix turned down 70 dB still reads −72 (both measured through the AAC encode, v0.23).
+SILENT_DBTP = -80.0
+
 
 def run(cmd: list[str]) -> str:
     p = subprocess.run(cmd, capture_output=True, text=True)
@@ -39,7 +49,7 @@ def run(cmd: list[str]) -> str:
 def probe(path: Path) -> dict:
     out = subprocess.run(["ffprobe", "-v", "error", "-show_entries",
                           "stream=index,codec_type,codec_name,profile,width,height,avg_frame_rate,bit_rate,pix_fmt,color_space,"
-                          "color_transfer,color_primaries,duration:format=duration,bit_rate", "-of", "json", str(path)],
+                          "color_transfer,color_primaries,duration,sample_rate,channels:format=duration,bit_rate", "-of", "json", str(path)],
                          capture_output=True, text=True).stdout
     return json.loads(out or "{}")
 
@@ -58,7 +68,9 @@ def x264_crf(path: Path) -> float | None:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("file", type=Path)
-    ap.add_argument("--profile", choices=["mix", "ig-quiet"], default="mix")
+    ap.add_argument("--profile", choices=["mix", "ig-quiet", "ig-silent"], default="mix",
+                    help="audio check: mix (the default), ig-quiet (no music, sound still on the track), "
+                         "ig-silent (guide music muted: the track is there and silent on purpose)")
     ap.add_argument("--fps", type=float, help="expected frame rate (the reel's sequence rate)")
     ap.add_argument("--expect", type=float, help="expected duration in seconds")
     ap.add_argument("--fade-end", type=float, default=1.0, help="black allowed in the last N s (designed fade)")
@@ -141,15 +153,30 @@ def main() -> None:
         m_tp = re.findall(r"Peak:\s+(-?[\d.]+|-inf) dBFS", eb)
         lufs = float(m_i[-1]) if m_i else None
         tp = float(m_tp[-1]) if m_tp and m_tp[-1] != "-inf" else None
-        silent = tp is None or tp < -45
-        add(not silent, "audio present", "silent" if silent else f"true peak {tp:.1f} dBTP")
-        if tp is not None:
-            add(tp <= -1.0, "true peak", f"{tp:.1f} dBTP (≤ −1 so Instagram's encode doesn't clip)")
-        if args.profile == "mix" and lufs is not None:
-            add(None if not (-16 <= lufs <= -12) else True, "loudness",
-                f"{lufs:.1f} LUFS integrated (target −14 ± 2; Instagram turns louder files down, quieter ones play quiet)")
-        elif lufs is not None:
-            add(True, "loudness", f"{lufs:.1f} LUFS (no-music upload version: not judged)")
+        if args.profile == "ig-silent":
+            # The guide music is muted and the audio is added in Instagram: the track stays, with nothing on it.
+            # The other profiles prove the track by its sound; here its format is the only proof it is the studio's encode.
+            n_a = sum(1 for s in info.get("streams", []) if s.get("codec_type") == "audio")
+            fmt = (a.get("codec_name"), str(a.get("sample_rate")), a.get("channels"))
+            add(n_a == 1 and fmt == ("aac", "48000", 2), "audio track",
+                f"{n_a} track(s): {fmt[0]}, {fmt[1]} Hz, {fmt[2]} channel(s) (expected 1: aac, 48000 Hz, 2, as encode_master.py writes it)")
+            if not m_tp:
+                add(False, "audio silent", "not measured: ebur128 printed no peak")
+            elif tp is None or tp < SILENT_DBTP:
+                add(True, "audio silent", "digital silence" if tp is None else f"true peak {tp:.1f} dBTP, under {SILENT_DBTP:g}: silence")
+            else:
+                add(False, "audio silent", f"true peak {tp:.1f} dBTP: sound is left on the track. Mute it, or use "
+                    "--profile ig-quiet when natural sound or effects are meant to play")
+        else:
+            silent = tp is None or tp < -45
+            add(not silent, "audio present", "silent" if silent else f"true peak {tp:.1f} dBTP")
+            if tp is not None:
+                add(tp <= -1.0, "true peak", f"{tp:.1f} dBTP (≤ −1 so Instagram's encode doesn't clip)")
+            if args.profile == "mix" and lufs is not None:
+                add(None if not (-16 <= lufs <= -12) else True, "loudness",
+                    f"{lufs:.1f} LUFS integrated (target −14 ± 2; Instagram turns louder files down, quieter ones play quiet)")
+            elif lufs is not None:
+                add(True, "loudness", f"{lufs:.1f} LUFS (no-music upload version: not judged)")
 
     # Sheet: 5 frames across the file
     out_dir = args.out or f.parent

@@ -6,7 +6,7 @@
 | Arch version | 0.10.3 |
 | Type | script + skill |
 | Severity | workaround (five gaps hit in one round; about 70 min of the round went on them) |
-| Status | open |
+| Status | partly done (v0.23.0): the `slowmo` span and linear time-remap keys are in (the keys not yet run in After Effects); `framemix` queued |
 
 ## What happened
 On v7b the director asked for three things:
@@ -47,7 +47,11 @@ v8 delivers all three. Five gaps came up on the way.
 - **Proposed:** a reality-doc note, plus a helper in the shared jsx snippets that snapshots Volume/Level keys before `remove()` and restores them, shifted.
 
 ## HQ decision
-<!-- HQ fills this in. -->
+**Partly done** (HQ, 2026-12-03).
+- **Added in v0.23.0** (minor; safe mid-reel: a new span type and an opt-in key setting): a `slowmo` designed-span type in `pregate.py` that allows the `frozen` flag only; `ae_roundtrip.py` takes `"ease": 0` as linear time-remap keys (the default stays 75). The effects playbook's slow-mo row, `review-gate.md` and `after-effects.md` name them.
+- **Tested.** Diwali v8 with `17.04-20.56:slowmo` returns 0 and without it 1; a blur dip or black inside the span still fails. The linear keys were checked by arithmetic and a mock only: **not yet run in After Effects**.
+- **Limits.** `quality_probe.py` drops cadence and flicker flags inside any designed span, so a dead stall inside a `slowmo` span passes. Two saved jobs carry `ease 0` and would render differently if re-run.
+- **Queued in `studio/BACKLOG.md`:** a `framemix` option on `timewarp`, a dead-stall floor, and one real After Effects run.
 
 ### More evidence (2026-11-13, after the upload)
 - **The masked region blur was rejected after it shipped.** The op is minterpolate ×8 + tmix over 48 sub-frames inside a traced, feathered mask (`tools/blur_01_v8.py`). It passed two review gates (v8 8/10, v8b 8.5) and the director's approval. On the phone, after the scheduled upload, the director called shot 01:

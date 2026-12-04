@@ -41,6 +41,7 @@ These are three capabilities HQ tested on 2026-10-18 (v0.5.1), inspired by the "
 
 **Limits:**
 - The word is fixed to the screen, so only use it on **steady holds** (`motion_holds.py`).
+- **A card instead of a word (v0.20):** `--card <png with alpha> [--card-x] [--card-y] [--card-scale] [--card-fade <s>]` replaces `--text` (exactly one of the two). The card is fixed to the screen like the word. On the test shot the head and hands sat in front of the card, and so did a pipe bracket beside the head; hair and phone edges were soft against a pale card. Check a still before the full render, and list it in the brief's effect list.
 - The model is trained on people, so check every new subject type on a still first. Running `remove-background` on a single `.png` takes seconds.
 
 ## 3. AI-generated video (OpenRouter → Google Veo 3.1 Lite or Gemini Omni 1.2 Flash, no audio)
@@ -85,12 +86,18 @@ These are three capabilities HQ tested on 2026-10-18 (v0.5.1), inspired by the "
 1. Pick a still from the director's footage that the shot should continue from (optional, but it cuts retries). Export it with `ffmpeg -ss <t> -i <clip> -frames:v 1 still.png`.
 2. Write the prompt with the `film-emulation-prompts` skill.
    - **The camera is cinematic**: shallow depth of field matched to the reel's real shots, an angle and lens with a reason, one steady move (director, 2026-11-11).
+     - **Depth belongs in the prompt and the still**, not in a blur added afterwards. A post depth blur on an AI shot is the last route and must pass `scripts/depth_consistency.py` (effects-playbook §B, "Depth blur added in post"). When a still is regenerated for depth, leave out the things that fight it (a thin tree, a pole or a sign just behind the subject), and ask the director about the removal in the same question (CR-20261130).
    - **The colour is ungraded**: no film stocks, grades, grain or halation, since the reel's V3 look and V4 grain grade the AI shot like every clip.
    - The skill also gives the `--negative` list and the draft check.
    Dry run: `./.venv/bin/python scripts/gen_video.py --reel <reel> --shot <name> --why "<why footage can't>" --prompt "<prompt>" --negative "<avoid>" [--first-frame still.png]`. It prints the cost and every cap, and spends nothing.
 3. Put the shot and its draft cost in the brief, and get the director's yes. Run the draft with `--yes`.
 4. Check the draft's numbers against its anchor (`film-emulation-prompts`, "Check the draft"), then show it. On a yes, run the final: `--mode final --yes`.
 5. The file lands in `projects/<reel>/renders/gen/<shot>_<mode>_<time>.mp4`, with a `.json` sidecar (prompt, cost, the "AI-generated" label).
+
+**An insert between real shots, made from an AI still and then animated** (men-sit-alone, 2026-11-29: an eye close-up took four tries and three review loops):
+- **Scope first, in the director's words:** what is in frame (only the eyes, the face, the hands), how far away, and which real shot it sits beside. Write it in the brief's AI row. Show one still and get a yes before any animation run: a face close-up was animated before the director said "only the eyes, no face", and 8.75 credits went on it.
+- **Fit the still to the reel before animating.** Measure the real shot beside it (skin hue and saturation, softness, noise, colour), match the still to those numbers, and show the two side by side at phone size. A generated still that looks better than the footage is wrong, as with a fill (below: crisper and paler).
+- **After animating, check the insert alone:** `quality_probe.py <insert> --whole -o <folder>` for boil (Kling's eye boiled: the probe read 0.61), and blinks and small moves for real speed (Kling's blink ran at about half). Fix boil with a centre-weighted mean over the still stretches only: motion-compensated averaging ghosted the eye.
 
 **Gaps between two good frames:** export the last good frame before the bad stretch and the first good one after it, and pass both (`--model omni --first-frame a.png --last-frame b.png`, 3 s or more; Veo takes both too, at 4, 6 or 8 s). Then conform it and retime it to the gap. A gap under about 1 s goes to After Effects instead (ladder step 1): free, and it doesn't invent new content.
 
@@ -112,7 +119,7 @@ These are three capabilities HQ tested on 2026-10-18 (v0.5.1), inspired by the "
   - draft before final;
   - the `film-emulation-prompts` block.
 - Use it only when the brief names it. For a gap fill on Higgsfield, use Kling 3.0 pro (test below); Seedance 2.0 and Cinema Studio 4.0 don't hold the end frame.
-- **Price a job before running it:** call `generate_video` with `params.get_cost: true`, and keep `balance` before and after. The `get_cost` call submits no job; this was verified on 2026-11-11, when the balance stayed 4246.49 and no transaction or generation appeared.
+- **Price a job before running it:** call `generate_video` with `params.get_cost: true`, and keep `balance` before and after. The `get_cost` call submits no job; this was verified on 2026-11-11, when the balance stayed 4246.49 and no transaction or generation appeared. If the `get_cost` call fails on an output-schema error (every call on men-sit-alone, 2026-11-23: "Structured content does not match the tool's output schema"), don't submit on a guess: take the price from the table below or from the last ledger line with the same model and length, name it an estimate in the brief, and check `balance` before and after.
 
   Prices measured on 2026-11-11 (4 s, 16:9, no stills passed). For the three models in the C047 test, `get_cost` with both stills gave the same price, and the balance dropped by exactly that:
 

@@ -26,6 +26,21 @@ script can see. This runs them first, and the reviewer is only called on a clean
                         weak match, level off the plan, or under the mix in every band → WARN: listen at that time.
                         Runs when the --map EDL has an `audio` list with effects, or with --sfx-cues; with earshot
                         installed it also draws sfx/sound_sheet.png (frames, events, spectrogram, loudness) for the reviewer.
+                        A cue the sound plan marked `"fused": true` (sound_plan.py: a hit placed on the song's own hit)
+                        is reported FUSED and counted apart: sfx_sync can't judge it, so it can't fail or warn here.
+  3b2. fused_check.py   only when sfx_sync reports a FUSED cue (--sfx-cues is then sound_plan.py's cues.json, or its
+                        --cues-out copy). The plan's mix without the hit (fused_ref/<id>.wav in the plan's folder,
+                        named in each cue's `fused_check`, so nothing more is passed here) is taken away from the
+                        export, and what is left must be the hit's own sound, on its frame, at its level and as
+                        planned in its band. MISSING or OFF PLAN                                         FAIL → stop
+                        CANNOT CHECK, CAN'T TELL, or a band that reads right when the sound itself couldn't be
+                        checked (no reference in the plan, or its file is gone) → WARN: listen at that time.
+                        A fused cue the plan carries no `fused_check` for was checked by nothing           FAIL → stop
+  3c. depth_consistency.py  only for map shots with a `depth_blur` field (a blur added in post from a depth map):
+                        `clip` is the blurred clip in the cut, `depth_blur` its unblurred source. A thing kept sharp
+                        on blurred ground (the Men Sit Alone bench tree, CR-20261130)                       FAIL → stop
+                        A region at the frame's edge → REVIEW. Every blurred shot gets a full-rate strip, and
+                        depth/<shot>_map.jpg + _crops.jpg go to the reviewer.
   4. render_diff.py     with --reviewed: what changed since the last version that PASSED the gate, so the review can
                         be focused. Not merely the previous export: after an unreviewed in-between version the
                         scope would miss changes (kolkata v8 → v8b missed the title). --prev is the old name.
@@ -42,15 +57,20 @@ Usage (from the studio root):
       --map projects/<reel>/analysis/map_v4.json -o projects/<reel>/analysis/pregate_v4 \
       --fps 25 --expect 29.84 --designed 0-1.56:step-print 27.3-29.84:end-card [--window 0,505,1080,810] \
       [--reviewed projects/<reel>/renders/exports/<reel>_v3.mp4 --reviewed-map projects/<reel>/analysis/map_v3.json] \
-      [--allow 01_C010] [--allow-noise 05_C044] [--exclude-band 0.72,0.82] [--look] [--profile ig-quiet] [--min-mbps 12] \
+      [--allow 01_C010] [--allow-noise 05_C044] [--exclude-band 0.72,0.82] [--look] [--profile ig-quiet|ig-silent] [--min-mbps 12] \
       [--sfx-cues projects/<reel>/analysis/sfx_cues_v4.json]
 --designed takes typed spans in seconds of reel time, T0-T1:type. Types and the scan flags each one expects:
   fade (black, luma_jump) · end-card (black, frozen, luma_jump, blur_dip, white) · title (frozen, blur_dip, luma_jump)
   step-print (frozen; plus the hold-shift check) · flash (luma_jump, white, blur_dip) · transition (blur_dip, luma_jump)
-  freeze (frozen). An untyped span allows black only, and pregate says so.
+  freeze (frozen) · slowmo (frozen: slowed footage changes less from frame to frame; a blur_dip, the smear of a bad retime, still fails)
+  flicker-run (luma_jump, white, blur_dip; one per reel, never inside the hook: effects-playbook §0 and §D).
+  An untyped span allows black only, and pregate says so.
 --window x,y,w,h: the picture's window in the export (a 4:3 or 4:5 window), for the motion audit.
 The map is camera_fidelity.py's shot map (name, start, end, clip, src_in, rate), or the EDL preview_edl.py renders;
-shots without a clip are fine. For an offline preview, pass --profile ig-quiet: its audio isn't loudness-normalised.
+shots without a clip are fine. A shot with a post depth blur adds "depth_blur": "<its unblurred source clip>" when `clip` is the blurred clip,
+  or "depth_blur": {"blurred": "<blurred clip>", "source": "<the same clip before the blur>"} when `clip` is the camera file
+  (optional "in" and "rate": seconds into the blurred clip at the shot's first frame, and its speed). For an offline preview, pass --profile ig-quiet: its audio isn't loudness-normalised.
+For an _IG file with the guide music muted and a silent track on purpose (CLAUDE.md §4c), pass --profile ig-silent: verify_render.py then wants the track there and silent.
 """
 from __future__ import annotations
 
@@ -66,6 +86,7 @@ PY = sys.executable
 sys.path.insert(0, str(HERE))
 from media_info import fps_of  # noqa: E402
 
+HOOK_END = 3.0  # seconds; a flicker run may not start before it
 # Which frame_scan flags each type of designed span expects (v0.10.2). An untyped span allows black only.
 SPAN_FLAGS = {
     "fade": {"black", "luma_jump"},
@@ -75,6 +96,8 @@ SPAN_FLAGS = {
     "flash": {"luma_jump", "white", "blur_dip"},
     "transition": {"blur_dip", "luma_jump"},
     "freeze": {"frozen"},
+    "slowmo": {"frozen"},  # v0.23: slowed footage changes less from frame to frame; smear (blur_dip) and jumps still fail
+    "flicker-run": {"luma_jump", "white", "blur_dip"},  # v0.15: one named run per reel, after the hook
     "untyped": {"black"},
 }
 
@@ -89,6 +112,44 @@ def last_line(txt: str) -> str:
     return lines[-1][-300:] if lines else "no output"
 
 
+# What each fused_check.py verdict is to the pregate (sound-study-01, PREGATE_FUSED.md). A PRESENT whose own sound
+# wasn't checked (a plan with no residual reference, or a fused_ref file that can't be read) arrives as WARN in the
+# cue's own `pregate` field. The worse of the two is used, so that field can't soften a verdict.
+FUSED_LINE = {"PRESENT": "PASS", "MISSING": "FAIL", "OFF PLAN": "FAIL", "CANNOT CHECK": "WARN", "CAN'T TELL": "WARN"}
+WORSE = {"PASS": 0, "WARN": 1, "FAIL": 2}
+
+
+def fused_row(export: Path, plan: Path, fused_ids: list[str], out: Path) -> tuple[str, str]:
+    """3b2. The cues sfx_sync reported FUSED, read by fused_check.py in their own bands: (result, detail) for the row.
+    FAIL when any reads MISSING or OFF PLAN, when the check didn't run, or when a fused cue has no `fused_check` in
+    the plan (sfx_sync let it through, so something has to check it). WARN when any needs a listen. Otherwise PASS.
+    fused_check.py finds each hit's reference files (fused_ref/, sfx/) by the paths in the plan itself."""
+    rc, txt = run([str(HERE / "fused_check.py"), str(export), "--plan", str(plan), "-o", str(out)])
+    fj = out / "fused_check.json"
+    if rc not in (0, 1, 3) or not fj.exists():              # 0 PASS or SKIP, 1 FAIL, 3 WARN; anything else is a crash
+        return "FAIL", f"didn't run: {last_line(txt)}"
+    cues = json.loads(fj.read_text()).get("cues", [])
+    line = {c["id"]: max(FUSED_LINE.get(c.get("verdict"), "FAIL"), c.get("pregate") if c.get("pregate") in WORSE else "FAIL",
+                         key=WORSE.get) for c in cues}
+    unread = [i for i in fused_ids if i not in line]
+    bad = [c for c in cues if line[c["id"]] == "FAIL"]
+    warn = [c for c in cues if line[c["id"]] == "WARN"]
+
+    def said(c: dict) -> str:
+        return f"{c['id']} at {c['t']:.2f} s: {c['verdict']}: {c['why']}"
+
+    if unread or bad:
+        return "FAIL", "; ".join([f"{i}: marked fused, but {plan.name} has no `fused_check` for it, so nothing checked it "
+                                  "(--sfx-cues takes sound_plan.py's cues.json)" for i in unread] + [said(c) for c in bad + warn])
+    if warn:
+        return "WARN", "; ".join(said(c) for c in warn) + " → listen at those times (fused/FUSED_CHECK.md)"
+    late = sorted({f"{c['offset_ms']:+.1f}" for c in cues if abs(c.get("offset_ms") or 0.0) >= 2.0}, key=float)
+    return "PASS", (f"{len(cues)} fused hit(s) as planned in their bands ("
+                    + ", ".join(f"{c['id']} {c['over_without_db']:+.1f}" for c in cues) + " dB)"
+                    + (f"; the export's sound sits {' to '.join(late[::max(1, len(late) - 1)])} ms off the plan's time base "
+                       "(lined up before reading)" if late else ""))
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("export", type=Path)
@@ -100,10 +161,13 @@ def main() -> None:
                     help="that version's map, to tell a moved cut from a changed shot")
     ap.add_argument("--fps", type=float)
     ap.add_argument("--expect", type=float, help="expected duration, s")
-    ap.add_argument("--profile", choices=["mix", "ig-quiet"], default="mix")
+    ap.add_argument("--profile", choices=["mix", "ig-quiet", "ig-silent"], default="mix",
+                    help="verify_render.py's audio profile: ig-quiet for a preview or a no-music file with sound on it, "
+                         "ig-silent for an _IG file with the guide music muted (a silent track on purpose)")
     ap.add_argument("--min-mbps", type=float, default=12.0)
     ap.add_argument("--designed", nargs="*", default=[], metavar="T0-T1:type",
-                    help="typed spans (s) where some scan flags are intended: fade, end-card, title, step-print, flash, transition, freeze")
+                    help="typed spans (s) where some scan flags are intended: fade, end-card, title, step-print, flash, transition, freeze, "
+                         "slowmo, flicker-run")
     ap.add_argument("--window", help="x,y,w,h of the picture in the export, for the motion audit (default the whole frame)")
     ap.add_argument("--allow", nargs="*", default=[], help="shots whose fidelity FAILs are deliberate (in the brief)")
     ap.add_argument("--allow-noise", nargs="*", default=[], help="shots whose grain/noise FAIL the director accepted "
@@ -112,7 +176,7 @@ def main() -> None:
     ap.add_argument("--look", action="store_true", help="a creative look is on (camera_fidelity --look)")
     ap.add_argument("--no-fidelity", action="store_true")
     ap.add_argument("--sfx-cues", type=Path, help="the sound effects as placed, when the --map has no EDL audio list: "
-                                                    "[{id, file, start, in, dur, gain_db}] (sfx_sync.py)")
+                                                    "[{id, file, start, in, dur, gain_db}] (sfx_sync.py), or sound_plan.py's cues.json as it is")
     a = ap.parse_args()
 
     if not a.export.exists():
@@ -121,7 +185,7 @@ def main() -> None:
     out.mkdir(parents=True, exist_ok=True)
     for old in ("scan.json", "diff.json", "PREGATE.md", "shots.json", "motion.json", "strips.json", "quality.json", "QUALITY.md"):
         (out / old).unlink(missing_ok=True)
-    for old in ("fidelity", "watch", "strips", "sfx"):
+    for old in ("fidelity", "watch", "strips", "sfx", "depth", "fused"):
         shutil.rmtree(out / old, ignore_errors=True)
     smap = json.loads(a.map.read_text())
     smap = smap["shots"] if isinstance(smap, dict) else smap         # an EDL (preview_edl.py) or a plain map
@@ -137,6 +201,11 @@ def main() -> None:
         if kind == "untyped":
             untyped.append(span)
         designed.append((t0, t1, kind))
+    runs = [(t0, t1) for t0, t1, kind in designed if kind == "flicker-run"]
+    if len(runs) > 1:
+        sys.exit(f"--designed: {len(runs)} flicker-run spans; a reel gets at most one (effects-playbook §0)")
+    if runs and runs[0][0] < HOOK_END:
+        sys.exit(f"--designed: the flicker-run starts at {runs[0][0]:g} s, inside the hook (0–{HOOK_END:g} s); effects-playbook §0")
     black_ok = [f"{t0:g}-{t1:g}" for t0, t1, kind in designed if "black" in SPAN_FLAGS[kind]]
     seq_fps = a.fps or fps_of(a.export)
     rows: list[tuple[str, str, str]] = []
@@ -252,6 +321,54 @@ def main() -> None:
             rows.append(("FAIL" if bad or rc else "PASS", "camera_fidelity", detail + "; see fidelity/FIDELITY.md for WARNs"))
             hard_fail |= bool(bad) or rc != 0
 
+    # 3c. a depth blur added in post: would one lens at one focus explain it? (CR-20261130)
+    depth_shots: list[tuple[str, float, float]] = []
+    def depth_pair(s: dict) -> tuple[str, str, float, float] | None:
+        """(blurred clip, its unblurred source, seconds into the blurred clip, its rate), or None when it can't be read."""
+        d = s.get("depth_blur")
+        if isinstance(d, dict) and d.get("blurred") and d.get("source"):     # `clip` stays the camera file
+            return str(d["blurred"]), str(d["source"]), float(d.get("in") or 0.0), float(d.get("rate") or 1.0)
+        if isinstance(d, str) and s.get("clip"):                             # `clip` is the blurred clip in the cut
+            return str(s["clip"]), d, float(s.get("src_in") or 0.0), float(s.get("rate") or 1.0)
+        return None
+
+    def depth_line(txt: str) -> str:
+        lines = [ln for ln in txt.splitlines() if ln.strip()]
+        return lines[-1].removeprefix("depth_consistency: ")[:420] if lines else "no output"
+
+    blurred = [s for s in smap if isinstance(s, dict) and s.get("depth_blur")]
+    if blurred:
+        (out / "depth").mkdir(exist_ok=True)
+        bad, review, broken = [], [], []
+        for s in blurred:
+            name, t0, t1 = str(s["name"]), float(s["start"]), float(s["end"])
+            pair = depth_pair(s)
+            if pair is None:
+                broken.append(f'{name}: `depth_blur` must be the unblurred source (with `clip` the blurred clip), '
+                              'or {"blurred": …, "source": …}')
+                continue
+            b_clip, b_src, src_in, b_rate = pair
+            dj = out / "depth" / f"{name}.json"
+            rc, txt = run([str(HERE / "depth_consistency.py"), b_clip, "--source", b_src, "-o", str(dj),
+                           "--span", f"{src_in:g}", f"{src_in + (t1 - t0) * b_rate:g}"])
+            depth_shots.append((name, t0, t1))
+            if rc not in (0, 1) or not dj.exists():
+                broken.append(f"{name}: {depth_line(txt)}")
+            elif rc == 1:
+                bad.append(f"{name}: {depth_line(txt)}")
+            elif json.loads(dj.read_text()).get("verdict") == "REVIEW":
+                review.append(f"{name}: {depth_line(txt)}")
+        if broken:
+            rows.append(("FAIL", "depth_consistency", "didn't run: " + "; ".join(broken)))
+        if bad:
+            rows.append(("FAIL", "depth_consistency", "; ".join(bad) + " → see depth/*_map.jpg and *_crops.jpg"))
+        if review:
+            rows.append(("REVIEW", "depth_consistency", "; ".join(review) + " → the reviewer judges these on depth/*_crops.jpg"))
+        if not (broken or bad or review):
+            rows.append(("PASS", "depth_consistency", f"{len(blurred)} blurred shot(s): no thing kept sharper than the ground it stands on; "
+                         "the reviewer still checks depth/*_map.jpg (things wrongly blurred aren't measured)"))
+        hard_fail |= bool(bad or broken)
+
     # 3b. the sound effects, in the export's own audio
     sfx_args = None
     if a.sfx_cues:
@@ -273,11 +390,17 @@ def main() -> None:
             rep = json.loads(sj.read_text())
             bad = [x for x in rep["sounds"] if x["verdict"] == "FAIL"]
             warn = [x for x in rep["sounds"] if x["verdict"] == "WARN"]
+            fused = [x for x in rep["sounds"] if x["verdict"] == "FUSED"]   # on the song's own hit: fused_check.py judges
             detail = "; ".join(f"{x['id']}: {x['why']}" for x in bad + warn) or \
-                f"{len(rep['sounds'])} effect(s) found, each within 2 frames of its plan"
+                f"{len(rep['sounds']) - len(fused)} effect(s) found, each within 2 frames of its plan"
             rows.append(("FAIL" if bad else "WARN" if warn else "PASS", "sfx_sync",
-                         detail + (" → listen at those times (sfx/SFX_SYNC.md)" if warn and not bad else "")))
+                         detail + (" → listen at those times (sfx/SFX_SYNC.md)" if warn and not bad else "")
+                         + (f"; {len(fused)} fused (see fused_check)" if fused else "")))
             hard_fail |= bool(bad)
+            if fused:                                                        # 3b2. their level in their own bands
+                result, detail = fused_row(a.export, a.sfx_cues or a.map, [x["id"] for x in fused], out / "fused")
+                rows.append((result, "fused_check", detail))
+                hard_fail |= result == "FAIL"
 
     # 4. what changed
     scope = "full review (first review of this cut)"
@@ -308,7 +431,9 @@ def main() -> None:
         dur = max(float(s[2]) for s in shots) if shots else 3.0
         spans = [["hook_0-3s", 0.0, min(3.0, dur)]] + [[f"designed_{kind}_{t0:g}-{t1:g}", t0, t1] for t0, t1, kind in designed] \
             + [[f"review_{n}", t0, t1] for n, t0, t1 in review_shots] \
-            + [[f"quality_{n}", t0, t1] for n, t0, t1 in quality_shots if n not in {r[0] for r in review_shots}]
+            + [[f"quality_{n}", t0, t1] for n, t0, t1 in quality_shots if n not in {r[0] for r in review_shots}] \
+            + [[f"depth_{n}", t0, t1] for n, t0, t1 in depth_shots
+               if n not in {r[0] for r in review_shots} | {q[0] for q in quality_shots}]
         (out / "strips.json").write_text(json.dumps(spans, indent=1))
         rc, txt = run([str(HERE / "watch.py"), str(a.export), "-o", str(out / "strips"), "--fps", f"{seq_fps:g}",
                        "--shots", str(out / "strips.json"), "--per-sheet", "40", "--cols", "8", "--tile", "216"]
@@ -320,6 +445,8 @@ def main() -> None:
     verdict = "FAIL" if hard_fail else "PASS"
     if not hard_fail and review_shots:
         scope += f"; full-rate verdicts needed on {len(review_shots)} REVIEW shot(s)"
+    if not hard_fail and depth_shots:
+        scope += f"; depth-and-focus verdicts needed on {len(depth_shots)} blurred shot(s)"
     md = [f"# Pregate: {a.export.name}", "", f"**{verdict}**" + ("" if hard_fail else f" · review scope: **{scope}**"
           + (f" ({', '.join(changed)})" if changed and scope.startswith("focused") else "")), "",
           "| Check | Result | Detail |", "|---|---|---|"]
@@ -327,7 +454,11 @@ def main() -> None:
     md += ["", "Fix every FAIL before calling the reviewer. On PASS, give the reviewer this folder: `shots.json`, `scan.json`, "
            "`motion.json`, `QUALITY.md`, `watch/index.md`, **`strips/index.md` (every frame of the hook, the designed spans and the REVIEW "
            "shots: the reviewer must give each a verdict)**, `fidelity/FIDELITY.md` + `fidelity/fidelity_sheet.jpg`, and "
-           "`diff.json` for a focused review, plus `sfx/SFX_SYNC.md` and `sfx/sound_sheet.png` when the reel has sound effects."]
+           "`diff.json` for a focused review, plus `sfx/SFX_SYNC.md` and `sfx/sound_sheet.png` when the reel has sound effects, and `depth/*_map.jpg` + "
+           "`depth/*_crops.jpg` when a shot has a post depth blur (the reviewer gives each a same-distance-same-softness verdict)."]
+    if any(c == "fused_check" for _, c, _ in rows):
+        md += ["", "Some effects sit on the song's own hit (fused). sfx_sync can't find those, so `fused/FUSED_CHECK.md` reads each "
+               "one's level in its own band: it goes to the reviewer with `sfx/SFX_SYNC.md`, and a WARN there is a time to listen at."]
     (out / "PREGATE.md").write_text("\n".join(md) + "\n")
     for r, c, d in rows:
         print(f"{r:5s} {c:16s} {d}")

@@ -8,7 +8,7 @@ description: |
 > - **This studio grades in Premiere.** An AI shot goes through the same correct → look → texture chain as the director's clips. A grade baked into the prompt would get the look twice.
 > - **Popular film-stock lore isn't what the stocks do on our footage.** The original says Vision3 500T has "cool blue-black shadows" and Eterna is "pastel". Our measured `k500t_2383` moves hue +1.5° toward gold with deep blacks, and `eterna_3510` is the *most* saturated look in the table (+0.063).
 >
-> **Untested:** no studio AI shot has been made with this skill yet. The first reel to use it reports in a CR: the prompt, the draft's numbers against its anchor still, and whether it needed a re-prompt. HQ then marks it verified here.
+> **Used on two reels with Veo 3.1 Lite; neither draft had a baked look.** Text-to-video (kolkata, 2026-11-07): p02 0.000, no bars, no grain, but the light missed its anchor (luma 0.489 against 0.391, 15.9 % of the frame clipped), and one re-prompt fixed the board, the taxi and the blacks but left the colour pale (rule 6 and the Daylight street row carry the lessons). Image-to-video from a still (diwali, 2026-11-11): one draft, one final, no re-prompt; the draft's first frame matched the anchor (mean luma 13.7 against 14.0 of 255, R−B 20.2 against 20.2, saturation 0.59 against 0.59), and the final came out 0.09–0.11 more saturated.
 
 ## Studio rules (read first)
 1. **Only for an AI shot the brief already approved**, under every rule in `motion-and-ai.md` §3:
@@ -39,6 +39,7 @@ description: |
 6. **Words Veo takes literally** (kolkata, 2026-11-07):
    - Never name what a sign, board or label says ("route number board", "shop sign"): Veo writes the word (a board reading "ROUTE" with invented numbers). Ask for a "plain" or "blank" board and add "readable words" to `--negative`.
    - Regional objects need a visual description, not a name: "a yellow Ambassador taxi" came out as a New York checker cab. Better still, leave them out and let the real neighbouring shot carry them.
+   - Size words don't hold: "a small fountain of golden sparks, about a hand's height" ran off the top of the frame in the final (diwali, 2026-11-11). For sparks, fire and other practical effects, put the unwanted scale in `--negative` too ("tall fountain, overexposed"). That negative is untested: no re-prompt was run.
 
 ## The prompt: shot, camera block, light block
 `gen_video.py --prompt` = the shot (subject, action, from the brief), then the **camera block**, then the **light block**:
@@ -118,7 +119,8 @@ A draft is ≈ $0.12, and a shot gets at most 3 drafts. Measure the draft before
    - visible grain on the contact sheet;
    - black bars.
 4. **If the draft has a baked look, re-prompt.** Remove the word that caused it and add it to `--negative`. Don't fight it in Premiere, where a correction can't fully undo a look.
-5. Record the prompt, the negative and the numbers in `project.md`. The first reel to use this skill copies them into its CR (see the top of this file).
+5. Record the prompt, the negative and the numbers in `project.md`.
+6. **The final is a new generation, not the draft at 1080p.** The same prompt and first frame gave different action on Diwali: the draft's fountain stayed at head height, and the final's clipped 16–19 % of the window white from 1.25 s. Check every frame of the final and pick its range anew before conforming.
 
 ## Example (night pandal reel, `k500t_2383`, no faces)
 ```

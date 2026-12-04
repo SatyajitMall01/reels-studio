@@ -18,10 +18,12 @@ The editor's `scripts/pregate.py` has already passed the file checks, the frame 
 - **`strips/index.md` and `strips/sheet_NN.jpg`: every frame, at the sequence's rate,** of:
   - the hook (0–3 s);
   - every designed span (a step-print, a title, an end card…);
-  - every shot `motion.json` marks REVIEW (camera jerk or jumps over the limit).
+  - every shot `motion.json` marks REVIEW (camera jerk or jumps over the limit);
+  - every shot with a depth blur added in post (`depth_<shot>`).
 
   2 fps sheets can't show anything that happens 8 times a second. Diwali v3b's step-print jumped 6–21 px on every held image and passed four reviews that saw only the 2 fps sheets.
 - `motion.json` from `scripts/motion_audit.py`: the camera's shake per shot (jitter, jerk, jumps), measured on the frame's outer ring so a moving subject isn't counted, and the hold-to-hold shift of every step-print.
+- `depth/<shot>.json`, `depth/<shot>_map.jpg` and `depth/<shot>_crops.jpg` from `scripts/depth_consistency.py`, for every shot with a depth blur added in post (the map's `depth_blur` field). The map shows how much sharpness each part of the frame kept (bright = sharp, dark = blurred). The probe finds only things kept **too sharp** for the ground they stand on; things wrongly blurred are yours to find.
 - The export file itself, so you can pull any frame at full size.
 - `brief.md`: the approved plan (intent, look, effects, type, must and must-not lists).
 - The reel's **playbook** (`.claude/skills/cinematic-reel/playbooks/<name>.md`, named in the brief): the style rules and QA thresholds for this kind of video. Where the brief overrides a playbook rule, the brief wins.
@@ -35,7 +37,8 @@ The editor's `scripts/pregate.py` has already passed the file checks, the frame 
 1b. **Read every full-rate strip** (`strips/`), and give each one a verdict in your table or the pass list:
    - **the hook;**
    - **each designed span:** a span marked designed is the editor's intent, not proof that it works. Judge it like any other shot;
-   - **each REVIEW shot.**
+   - **each REVIEW shot;**
+   - **each `depth_<shot>` strip:** judge it with the shot's `depth/` map and crops (step 4, Depth and focus).
 
    On the strip, follow a fixed edge (a door frame, a horizon, a vehicle's pillar) from tile to tile. If it jumps, the shot jerks. A step-print must jump only in the moving subject, never in the frame itself.
 1c. **The brief describes the editor's intent, not a fact.** "The driver sits still" is what the editor wanted. Check it on the frames, and report the difference when they disagree.
@@ -59,6 +62,13 @@ The editor's `scripts/pregate.py` has already passed the file checks, the frame 
      A shot that's technically clean but reads as amateur (a wobbly handheld move, a jerky effect, a soft subject) is a major. **An effect in the hook that reads as a fault rather than a style** (a step-print or glitch that looks like dropped frames) is a major. "Glitchy" is the director's word for it.
    - **Sound:** an SFX with no visible cause, or one that lands late against its cause (use the waveform); a whoosh or swish under text or a title; anything the playbook's Sound section rules out.
    - **AI-generated shots** (labelled in the brief): shown as proof of something real (a crowd, a result, a screen); two in a row; a seam or colour jump against the real footage around it; melting detail; hands with the wrong number of fingers, or tools that bend or merge; a generated person whose face, clothes or age drift during the shot or don't match the real shots of them around it; text or signs that are gibberish; details from the anchor still that the model dropped; a gap-fill (between two stills) whose motion doesn't continue the shots either side. Any of these on a generated subject is a major.
+   - **Depth and focus: same distance, same softness** (every shot with a soft background, whether the blur came from the lens, Cinematic mode, a depth map or an AI model). Ask of each such shot: **would one lens at one focus explain this picture?**
+     - Pull 100 % crops along every sharp/soft boundary, at the shot's sharpest frame, and at phone size too (the frame scaled to 360 px wide). 2 fps sheets at tile size hide this.
+     - Check every upright thing (a tree, a pole, a person, a sign, a railing) against **the ground at its base**. An upright thing is as far away as the ground it stands on: a sharp trunk on a blurred lawn, or a blurred signboard above the sharp stall it hangs on, is a major.
+     - A thing on the subject's plane must be as sharp as the subject. A thing clearly behind or in front must be softer, and softer the further it is.
+     - "The model's own edges" or "Kling's leaves" is not an explanation unless the unblurred source shows the same thing. When a shot has `depth/` files, read the map and the crops and give the shot its own verdict; a probe PASS doesn't cover things wrongly blurred.
+
+     Men Sit Alone's bench shot was posted with a sharp tree standing on a blurred lawn after a PASS that read the tree's edge as the model's (CR-20261130).
    - **Brief compliance:** every must-have present, every must-not absent, the playbook's QA thresholds met, and the director-profile preferences respected.
 5. Judge craft honestly. Passing a weak shot is a failure of the gate. When you're unsure, say so and give the frame to check.
 

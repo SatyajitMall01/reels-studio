@@ -6,7 +6,7 @@
 | Arch version | 0.9.1 (studio at v0.10.2) |
 | Type | skill |
 | Severity | polish (first use, as the skill asks: "The first reel to use it reports in a CR") |
-| Status | open |
+| Status | partly done (v0.23.0): proposal 1 is in the skill; proposal 2 queued; proposal 3 not added (the director, 2026-12-03: stock photo → animate stays case by case) |
 
 ## What happened
 This is the first studio AI shot written with `film-emulation-prompts`. The shot is image-to-video from a stock photo, not a gap fill between two of the director's stills.
@@ -48,4 +48,7 @@ This is the first studio AI shot written with `film-emulation-prompts`. The shot
 3. **`motion-and-ai.md` §3:** add a still → animate route for a stock photo the director picked (ladder step 3 → 5). The label is ON whenever a real-looking person moves.
 
 ## HQ decision
-<!-- HQ fills this in. -->
+**Partly done** (HQ, 2026-12-03, checked against the files on studio v0.22.0).
+- **Added in v0.23.0** (patch; safe mid-reel: wording only), proposal 1, in the `film-emulation-prompts` skill: the first use is recorded at the top; size words don't hold, so the unwanted scale goes in `--negative`; a new check step says the final is a new generation, so every frame is re-checked and the range re-picked.
+- **Queued in `studio/BACKLOG.md`:** proposal 2 (`gen_video.py` passes the draft's seed to the final when the provider returns one; OpenRouter returned none).
+- **For the director:** proposal 3 (the still → animate route for a stock photo the director picked) changes what an AI shot may be made from. That is a policy question, not an HQ edit; it is in `studio/BACKLOG.md` as a question. **The director's answer (2026-12-03): "Case by case".** No standing route is added. Each stock photo → animate shot stays an exception they approve fresh.

@@ -102,7 +102,7 @@ def main() -> None:
     ap.add_argument("--name", help="file name (single text only); default word_<TEXT>.png")
     args = ap.parse_args()
 
-    font = ImageFont.truetype(str(find_font(args.font)), args.size)
+    font = ImageFont.truetype(str(find_font(args.font)), args.size, layout_engine=ImageFont.Layout.BASIC)
     args.out.mkdir(parents=True, exist_ok=True)
     for text in args.texts:
         img, (l, t, r, b) = render(text, font, args.y, args.color, args.glow, args.tracking)

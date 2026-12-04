@@ -6,7 +6,7 @@
 | Arch version | 0.5.3 |
 | Type | script · skill (effects-playbook.md §D) |
 | Severity | workaround |
-| Status | open |
+| Status | rejected as a default (2026-12-03); transitions stay a per-reel choice on the effect list |
 
 ## What happened
 Round 6 director note: "think about better cinematic transitions that match the beat". Premiere's own transitions didn't fit:
@@ -33,4 +33,7 @@ Cost to know: any change to a shot that an overlay touches (grade, framing, swap
 4. Optional: a `--from-premiere` helper that exports the body with the overlay track hidden (`_es_export_seq6.jsx` pattern) so the bake is one command.
 
 ## HQ decision
-<!-- HQ fills this in. -->
+**Rejected as a studio default** (HQ, 2026-12-03).
+- **Why.** Three to four beat transitions every 30 s as the default conflicts with the restraint default (v0.12.0, `CLAUDE.md` and effects-playbook §0): "Real time, hard cuts. … A dissolve or a dip only where the brief places one", and flashes, light leaks, whips and wipes are designed moves the director picks on the brief's effect list. The director's saved references are plain, and the quality diagnosis of 2026-11-15 found our treated reels read as over-processed.
+- **What stays possible.** A reel whose brief puts transitions on the effect list builds them in its own `tools/` folder, as this reel did. `beat_transitions.py` isn't added to `scripts/`.
+- **Not decided here.** A transition-led kind of reel is a separate question for the director (`CR-20261122-men-sit-alone-transition-pipeline-4k` raises it); if they choose it, items 2–4 of this request are the starting point.

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      /* v11 end card (could-not-go-home-diwali), reel 31.72-33.92 s (2.20 s) on black.
+         "Mera diya bhi jalaana" written on word by word in the letter's hand, then "— tumhara beta" signed,
+         then @satyajitmall. --glow 0 = no glow; 1 = a soft warm glow on the written words (the glow option). */
+      @font-face { font-family: "LetterHand"; src: local("Bradley Hand Bold"), local("BradleyHandITCTT-Bold"); }
+      :root { --ink: #f5e6c8; --gold: rgba(212, 160, 23, 0.55); --glow: 0; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: transparent; }
+      #root { position: relative; width: 1080px; height: 1920px; background: #000; font-family: "LetterHand"; color: var(--ink); }
+      .block { position: absolute; left: 0; width: 1080px; text-align: center; white-space: nowrap; }
+      #title { top: 812px; font-size: 92px; line-height: 1.1; }
+      #sig { top: 968px; font-size: 62px; }
+      #handle { top: 1500px; font: 400 26px "Avenir Next", sans-serif; letter-spacing: 1px; color: rgba(255, 255, 255, 0.55); opacity: 0; }
+      .w {
+        --p: 0; display: inline-block; padding: 0.35em 0.3em; margin: -0.35em -0.3em;
+        text-shadow: 0 0 calc(var(--glow) * 26px) var(--gold), 0 0 calc(var(--glow) * 9px) var(--gold), 0 0 14px rgba(0, 0, 0, 0.6);
+        -webkit-mask-image: linear-gradient(90deg, #000 calc(var(--p) * 130% - 30%), transparent calc(var(--p) * 130%));
+        mask-image: linear-gradient(90deg, #000 calc(var(--p) * 130% - 30%), transparent calc(var(--p) * 130%));
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="2.2" data-width="1080" data-height="1920">
+      <div id="card" class="clip" data-start="0" data-duration="2.2" data-track-index="0" data-track-kind="graphics"
+           data-layout-allow-safe-zone>
+        <div id="title" class="block"><span class="w">Mera</span> <span class="w">diya</span> <span class="w">bhi</span> <span class="w">jalaana</span></div>
+        <div id="sig" class="block"><span class="w s">— tumhara beta</span></div>
+        <div id="handle" class="block">@satyajitmall</div>
+      </div>
+    </div>
+    <script>
+      // Title at pen pace (15 characters a second, 0.2 s minimum, 0.05 s lifts) from 0.12 s; the signature as one quicker
+      // stroke (0.55 s) after a 0.12 s pause; the handle fades in 0.3 s after that. Everything holds to the cut to black.
+      const tl = gsap.timeline({ paused: true });
+      let t = 0.12;
+      document.querySelectorAll("#title .w").forEach((el) => {
+        const d = Math.max(0.2, el.textContent.length / 15);
+        tl.fromTo(el, { "--p": 0 }, { "--p": 1, duration: d, ease: "sine.inOut" }, t);
+        t += d + 0.05;
+      });
+      t += 0.12;
+      tl.fromTo("#sig .w", { "--p": 0 }, { "--p": 1, duration: 0.55, ease: "power1.inOut" }, t);
+      tl.to("#handle", { opacity: 1, duration: 0.3, ease: "none" }, t + 0.55);
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

@@ -29,11 +29,13 @@ Named moves the editor can propose in the brief's **Treatment** section. Every r
   - speed ramps, slow motion, step-print, stutter, freeze, reverse (§C);
   - punch-ins, snap zooms, shakes (§B);
   - flashes, light leaks, whips, iris or shape wipes (§D, §A4);
+  - a flicker run (§D): at most one per reel, never in the hook (0–3 s), day footage only (v0.15);
+  - a planned music drop-out before a big hit (§F "Cut in", v0.24): the hook's hit and the climax at most, counted together as one move; only when the music is baked into the export;
   - footage inside type, text behind the subject (§E).
 
   The brief's Treatment lists each move it wants, with its shot and why. The director approves the list with the brief and sees each move on the preview. **Two or fewer per reel** is the guide: the references use almost none. A playbook's signature moves (creator-explainer's emphasis zooms, story-montage's chaos beat) are entries on that list, not automatic.
 - **No synthetic slow motion** from footage shot below 2× the sequence rate: no Timewarp, Optical Flow or frame blending. Use real time, a longer hold, or a clip shot at 50/60 fps. The one exception: the director picks it on a full-rate phone sample of that exact shot.
-- **Stabilise only what needs it.** First pick the steadier take or the steady part (`shake_report.py`, `motion_holds.py`). Warp only a shot that still fails the shake limits, and never one with an in-camera zoom or a whip.
+- **Stabilise only what needs it.** First pick the steadier take or the steady part (`shake_report.py`, `motion_holds.py`). Warp only a shot that still fails the shake limits, and never one with an in-camera zoom or a whip. Before Warp analyses a clip, trim it to the frames the reel plays, plus 2-frame handles: never stabilise a whole take and trim it afterwards. Warp sizes its auto-scale to the worst move in everything it analysed (diwali v3d, 2026-11-11: re-solving over the played frames took shots 02, 11 and 14 from 116.3, 120.0 and 115.4 % to 109.8, 109.6 and 104.8 %, and their jitter fell too). Read the auto-scale from the effect's property name (reality doc). Above 110 %, try the other Result mode over the same frames; still above, look for another take or part first. Keep a Warp above 110 % only when the director has seen the crop and said yes: the same reel kept shots 01 and 10 at 113.3 and 111.4 %.
 - **No crop-in on noisy footage.** On night shots, or any shot whose camera file measures noise ≥ 0.15 (`quality_probe.py <clip> --whole`):
   - keep the base framing at ≥ 80 % of the camera width (§B);
   - no punch-ins or snap zooms;
@@ -57,8 +59,8 @@ The director judges every reel against what the camera recorded. Five reels say 
 - **Each shot is judged against its own camera file at the same framing**, never against a fixed number. `scripts/camera_fidelity.py` measures it (skill Phase 4):
   - **night shots (camera mean below 0.25) are not brightened** (v0.12.1, the director's pick on the night grade test, `studio/reviews/reference-study-2026-11-15-composition-and-graphics.md`):
     - keep the camera's exposure;
-    - set the black point so what the camera recorded near-black (< 0.07) goes black (Lumetri Blacks down, by render; the test used a 3.5 % black point);
-    - trim Basic Saturation (about 90) until the colour matches the camera again, because a black point raises saturation;
+    - set the black point so what the camera recorded near-black (< 0.07) goes black (Lumetri Blacks down, by render; the test used a 3.5 % black point). Start at Lumetri Blacks −3 to −5: −3 gave a black point of about 0.035–0.04 and −5 about 0.05, while −10 (0.068) failed `camera_fidelity.py`'s crush limit on some shots, 43–50 % against a limit of 42–46 % (measured on Premiere renders, diwali v11, 2026-11-15, 3 night shots);
+    - leave Basic Saturation at 100, and trim it only when `camera_fidelity.py` reads saturation more than 5 % off the camera: at −3 to −7, Lumetri Blacks raised saturation only 1–4 % (diwali v11). The test's straight 3.5 % stretch needed about 90;
     - protect the lights (Highlights / Whites down if they clip).
 
     Goddess lifted its night shots +0.6 to +2.0 stops, which multiplied dark-area grain ×1.1–3.4 and boil up to ×4.3, and Instagram's encode widened the gap. Taking near-black to black cut the boil ×0.2–0.6. A night shot too dark to read without a big lift (Goddess C017 recorded at 0.04) is dropped or reshot, and named in the brief, not lifted;
@@ -67,19 +69,21 @@ The director judges every reel against what the camera recorded. Five reels say 
   - blacks: only what the camera recorded near-black may go black, never shadow detail above it; whites never pulled below the camera unless they clip;
   - deliberate departures (a cast fix, blown highlights recovered) are named in the brief and passed to `--allow`.
 - **No creative look by default** (§A3), and no Hue vs Sat curve.
+- **No relight keyed to skin or to a person matte on real footage, by default.** A face that needs light gets it with its whole frame, inside the limits above: one exposure per shot and an even Shadows lift. Per-subject relights read as lit patches (director, men-sit-alone, 2026-11-26: "patchy colour grading"). Brown skin stays brown: not olive, orange or pink. A masked face lift is a departure named in the brief, and only where the mask doesn't show (men-sit-alone shipped three).
 - **No extra sharpening** (§0). Light denoise only on shots whose noise shows at phone size (After Effects `denoise`, `after-effects.md`), decided once, not added round by round.
 - **Texture is optional** (§A4): never grain on night phone footage; elsewhere ≤ 5 %, only if the brief has it.
 
 ### A1. Primary correction: per clip, on the clip itself
 Goal: neutral, correctly exposed footage with natural skin, as close to the camera file as its faults allow (§A0). Fix casts and blown or crushed areas; leave night exposure as recorded, with the black point set (§A0); don't restyle.
 - Read `analysis/summary.md` and look at each `contact.png` first.
+- **Judge and adjust in a fixed order: exposure → white balance → contrast → saturation** (v0.13; the director's "AI" collection, reels 5–6, the colourist's EXP → BALANCE → CONT → SAT node order). Each step changes how the next one reads, so going back to exposure after saturation restarts the order.
 - Call `color_correct` **exactly once per clip**, with **only `contrast`, `temperature` and `tint`**. Every call adds a *new* Lumetri effect, and it can't be removed. It ignores brightness, highlights and shadows, and `saturation` turns the clip black and white.
 - Then set Exposure (stops), Highlights, Shadows and Basic Saturation (0–200, 100 = neutral) by ExtendScript on that same Lumetri, and keep Creative Saturation at 100. See the reality doc's Lumetri recipe.
 - Never call `color_correct` again on that clip. Note that `set_effect_property` hits only the first property with a given name.
 - The "brightness +N" starting points below were written for `color_correct`. Exposure is in stops and there's no verified conversion, so start small (about +0.3 to +0.5 stops), then adjust by render.
 - Starting points from the analyser:
   - the analyser reads the clip as dark:
-    - **at night**, no lift: Blacks down until the near-black areas go black, then Basic Saturation about 90 until the colour matches the camera (§A0). `camera_fidelity.py` WARNs a night shot lifted more than 0.03;
+    - **at night**, no lift: Blacks −3 to −5 by render, Basic Saturation left at 100 (§A0). `camera_fidelity.py` WARNs a night shot lifted more than 0.03;
     - **in daylight**, a small lift (about +0.3 to +0.5 stops), shadows +10…+20, until burn starts (§A0).
   - "flat / log-like" → contrast +20…+35, saturation +10…+20 (or the camera's log→Rec709 LUT, applied once as the clip's only Lumetri via `apply_lut`)
   - warm cast → temperature −10…−25; cool cast → temperature +10…+25
@@ -161,7 +165,7 @@ Premiere ships Adobe's film-stock emulation LUTs: a camera negative (Kodak Visio
 2. Set Creative Intensity, the **2nd** "Intensity", to the table value, on the look's Lumetri (step 1).
 3. Set the table's adjustments by occurrence, then write the values back to a file (reality doc, Rule 2). Basic Saturation is 0–200, with 100 neutral.
 4. **Verify by render (CLAUDE.md §2a):** export a still and compare it with the `look_preview.py` tile of the same frame at the same intensity, then run `colour_report.py --gold`.
-   - `exact` looks should land within about 0.02 luma before the adjustments. **Creative Intensity mixes linearly (verified, kolkata):** at 30 % Eterna → 3510, Premiere matched the preview tile within 0.003 on luma, saturation and warmth on two night stills; crush rose a little less in Premiere (+0.5 %) than in the preview (+0.8–1.0 %).
+   - `exact` looks should land within about 0.02 luma before the adjustments. **Set Creative Intensity by render, not from the preview's blend %.** A built-in look matched at the same number (verified, kolkata): at 30 % Eterna → 3510, Premiere matched the preview tile within 0.003 on luma, saturation and warmth on two night stills; crush rose a little less in Premiere (+0.5 %) than in the preview (+0.8–1.0 %). A custom `.cube` did not always (measured, diwali, 2026-11-10 and 11): `ref_match.cube` at Intensity 60 moved the picture about 1.45× further than the preview's 60 % blend and matched it at Intensity 40 (8 shots, within 0.006 RGB), while `roti_match.cube` matched a 50 % blend at Intensity 48 (17 shots). For a custom cube, sweep Intensity on 2–3 shots and keep the value that lands on the approved preview.
    - The first reel to use a look reports the comparison in a CR, and HQ marks it verified here.
 
 **Hue vs Sat (the `muted_red` look).** Premiere 2026 has no Leave Color effect anywhere: it's not in the Effects panel, not under Legacy, and QE can't find it. Build "muted except red" on the V3 layer's own Lumetri instead, with Curves → **Hue vs Sat**:
@@ -222,6 +226,10 @@ Don't grade the reel or its export there.
 - Tighter only on a shot the brief names with its reason (a face, a detail), and never under 70 % of the width (Scale 71). **Never tighter than 80 % on night or noisy footage** (§0): a 2× crop raises the noise about 1.3–1.4× and doubles the size of the phone's noise-reduction blotches (26 clips, 2026-11-15).
 - **Named moves** (a punch-in, a snap zoom, creator-explainer's emphasis zooms) may go tighter for their few frames. The floor applies to the shot's base framing; `camera_fidelity.py` samples mid-shot, so sample outside the move (`--at`) or list the shot in the brief's framing exceptions.
 - **Landscape sources can't reach 80 % in 9:16** (full-bleed keeps about 32 % of the width). Show the director the options on their own stills with the IG bands, and record the pick in the brief. **Offer B first** (v0.12): it keeps the whole sensor, adds no noise, and is the shape of 23 of the 30 reels in the director's "Reel Concepts" collection. **A** full-bleed (state the % of width kept), **B** a 16:9 film frame (100 %), or **C** a 4:5 window, 1080×1350 centred in the safe area (≈ 45 %; kolkata's choice, used for every shot). Landscape phone shots recorded with Blackmagic Cam's orientation lock on arrive tagged as portrait and lying on their side: confirm each clip's rotation in Phase 1 (skill) before framing.
+- **A boxed picture is an option on any footage (v0.15).** The brief may place the picture as a 16:9, 4:3 or square window inside the vertical frame, with the type in the black bars, instead of full frame. Vertical footage still defaults to full frame; the director picks per reel, on their own stills with the IG bands. 70 of the 111 reels in their "Reel Concepts" collection aren't full-screen vertical (`studio/reviews/reel-concepts-breakdown-2026-11-30.md`).
+  - A window cut from vertical footage keeps the full width, so nothing is enlarged and no noise is added. It crops the height: 16:9 keeps about 32 %, 4:3 about 42 %, square about 56 %. The brief states the window and what the crop loses.
+  - Type in the bars stays inside the safe zone (CLAUDE.md §3, V5).
+  - Pass the window to `pregate.py --window x,y,w,h`. Storyboard and preview presets for boxes aren't built yet, and the checks on boxed pictures have open gaps (CR-20261123, letterbox checks): the first reel to pick a box reports what it had to build.
 - `camera_fidelity.py` reports the width shown per shot (WARN under 80 %, FAIL under 70 %).
 
 The Scale numbers in the table below assume 1080-wide footage; on 4K vertical clips, add the move to the framing scale (Slow push 56 → 62, not 100 → 106).
@@ -248,13 +256,22 @@ The Scale numbers in the table below assume 1080-wide footage; on 4K vertical cl
 - **f/1.4 instead of f/2 gains little when the background is already well out of focus** (C047 separation 2.42 against 2.36). Sharpen the focus plane instead.
 - **Focus pulls** (`scripts/bin/cine_bake --rack`, between two screen regions or onto the recorded subject) **only when the director asks for one.** Diwali p1b's three pulls at f/1.4 read as "in and out focus" and were removed. Never add synthetic bokeh to non-Cinematic footage (director profile: Taste).
 
+**Depth blur added in post (v0.14.1).** A blur made after the shot exists, from a depth map or a mask (a lens blur on an AI shot, a background blur on phone footage), is the last route to depth. In order:
+1. depth the camera recorded: a real lens, or Cinematic mode baked by `cine_bake.py` (above);
+2. for an AI shot, the lens and the shallow depth described in the still's prompt, so the model draws one focus plane (`motion-and-ai.md` §3);
+3. a post depth blur.
+
+- **Same distance, same softness.** One lens at one focus must explain the picture. An upright thing (a tree, a pole, a sign, a person) is as soft as the ground at its base, and a thing on the subject's plane is as sharp as the subject. Men Sit Alone's bench shot was posted with a sharp tree standing on a blurred lawn (CR-20261130).
+- **It ships only when `scripts/depth_consistency.py` passes on it** and the reviewer clears its depth map and crops. The shot's map entry names the blur (`depth_blur`, review-gate.md step 1) and the pregate runs the probe. The probe measures the blurred clip against its unblurred source: a thing that keeps more than 2× the sharpness of the ground it stands on fails. It doesn't find things wrongly blurred; those are the reviewer's.
+- **When a thing fights the depth** (a thin tree, a pole or a sign just behind the subject, which a depth map splits badly), don't patch the blur around it. Regenerate or reframe the shot without it, and ask the director about the removal in the same question as the regeneration (CR-20261130).
+
 ## C. Time
 
 **Every move in this table is an entry on the brief's effect list (§0); none is on by default.** Synthetic slow motion from footage below 2× the sequence rate needs the director's pick on a full-rate phone sample of that shot.
 
 | Move | Recipe | Notes |
 |---|---|---|
-| **Slow-mo B-roll** | **Source ≤ 30 fps (all the director's footage so far): After Effects Timewarp, Pixel Motion, at camera size** (`after-effects.md`), swapped in at 100 % with the Premiere framing re-applied. Premiere Optical Flow (QE `setSpeed` + `setTimeInterpolationType(2)`) only on calm shots, checked in motion | Goddess v10: Premiere Optical Flow fell back to frame blends on a night crowd (a doubled arm, a 12.5 Hz sharp/soft pulse) and failed review; AE Timewarp on the same shots passed. Speed-changed clips have reality-doc gotchas (in/out points, Scale keys). True slow-mo needs ≥ 50 fps footage |
+| **Slow-mo B-roll** | Pregate: type its span `slowmo` (v0.23; made-up frames can read as held, and the type allows only that flag; the type is no licence for slow motion the effect list doesn't name). **Source ≤ 30 fps (all the director's footage so far): After Effects Timewarp, Pixel Motion, at camera size** (`after-effects.md`), swapped in at 100 % with the Premiere framing re-applied. Premiere Optical Flow (QE `setSpeed` + `setTimeInterpolationType(2)`) only on calm shots, checked in motion | Goddess v10: Premiere Optical Flow fell back to frame blends on a night crowd (a doubled arm, a 12.5 Hz sharp/soft pulse) and failed review; AE Timewarp on the same shots passed. Speed-changed clips have reality-doc gotchas (in/out points, Scale keys). True slow-mo needs ≥ 50 fps footage |
 | **Speed ramp** | razor the clip into parts → `speed_change` on the fast part. With this MCP it **keeps the timeline length and uses more source** (2.0 = 2× source) → `slip_edit {deltaSeconds}` the next part forward by the extra source used, so motion stays continuous | Real time-remap curves aren't scriptable. Recipe verified in `my-reel`; recheck if the MCP changes |
 | **Freeze + text** | `freeze_frame` on the beat, then a title / HyperFrames card on top | "this is me 2 years ago" moments |
 | **Rewind** | `reverse_clip` 0.3–0.6 s + rewind SFX | callbacks, "wait, go back" |
@@ -265,27 +282,38 @@ The Scale numbers in the table below assume 1080-wide footage; on 4K vertical cl
 
 Default is a **hard cut** (§0). A non-cut transition goes only where the brief places one: a section change, the ending, or an entry on the effect list. The director's saved references use almost none. Never more than 3–4 per 30 s.
 
-`add_transition` lands one cut off, so add transitions with the QE snippet in the reality doc and check each one's start/end. For fades to or from black, use **Dip to Black**: opacity keyframes didn't render on frame-rate-interpreted clips.
+`add_transition` lands one cut off, so add transitions with the QE snippet in the reality doc and check each one's start/end. For fades to or from black, use **Dip to Black**: opacity keyframes didn't render on frame-rate-interpreted clips. In a 4K sequence a fade made with an alpha overlay or Opacity keys blends in linear light and can stop short of black (men-sit-alone, 2026-11-29; reality doc, alpha row). Check a fade's last frame by render.
 | Move | Recipe |
 |---|---|
 | **Flash cut** | `add_transition` Dip to White, 2–4 frames, + camera-click SFX |
+| **Flicker run** (v0.15) | A burst of hard cuts with shots 0.13–0.4 s long, at real speed, with no flash or glitch effect added. **At most one per reel, after 3 s, day footage only, named on the effect list and approved by the director** (their decision of 2026-11-30; a few of their saved montages use one). Give its span to the pregate as `--designed T0-T1:flicker-run`: the scan then allows the run there and still fails flicker anywhere else. The default stays none: "flickery" was the director's word for our treated reels. |
 | **Whip / zoom blur** | outgoing clip: Transform scale 100→140 % + Directional / Gaussian Blur ramp over the last 5 frames; incoming: reverse; + whoosh SFX |
 | **Light-leak dissolve** | Cross Dissolve 8–12 frames + light-leak overlay on V4 in Screen mode |
+| **Long dissolve** (v0.21) | Cross Dissolve of 20–40 frames, where two shots are meant to be seen through each other (time passing, a memory). At 10 frames or under a dissolve reads as a soft cut: men-sit-alone v5c's day → night dissolve is 10 frames, and the director saw the look only on a paused frame. Each clip needs half the dissolve's length as handle (reality doc). From the effect list. Pick the length on `scripts/double_exposure.py clip --dissolve N` previews. Pregate span type: `transition`. The QE snippet isn't tested at this length yet. |
+| **Double exposure, held** (v0.21) | Two shots on screen together for 1–3 s, mixed about 50/50. From the effect list, and it counts toward §0's guide of two designed moves or fewer. The director loves this look; it is still never a default. Pick the pair on `scripts/double_exposure.py sheet`: it reads when one picture is dark where the other holds its subject, and two busy mid-grey pictures turn to mud. Steady shots only. A 50/50 mix flattens contrast (blacks 5 → 19 and highlights 221 → 168 of 255 on the test pair), so check the export still (CLAUDE.md §2a). A playbook that rules out dissolves (story-montage) rules this out too, unless the brief breaks that row on purpose. **Premiere route not tested.** Native: the second shot on the track above the first at 50 % opacity, which keeps each clip's own correction; the reality doc has no verified way to set a static opacity by script, so the director may set it by hand. Fallback: the baked ProRes from `double_exposure.py clip --hold 0.5`, placed as its own shot; it mixes the camera files before correction, so both shots then share one primary correction. In the pregate, type the span `transition` and leave its shot without a camera clip in the map (not tried on a reel yet). |
 | **Match cut** | cut on matching shape or motion between clips (planned in the EDL, not an effect) |
 | **Glitch hit** | `VR Digital Glitch` (or RGB-split via Offset) for 3–6 frames + glitch SFX |
 | **Blur reveal** | Gaussian Blur 60→0 over 10 frames at the start of a section |
 
 ## E. Type, graphics, captions (V5 + V2)
 
-- **Music-montage words:** title + end card by default. Beat words only when the director supplies words that mean something (the pilot's "DUM · DUM · DURGA" read as meaningless and were cut).
+- **Music-montage words:** a title by default; an end card only when the brief asks for one (CLAUDE.md §4a, v0.16). Beat words only when the director supplies words that mean something (the pilot's "DUM · DUM · DURGA" read as meaningless and were cut).
 - **Photo-print inserts** (story-montage): the character takes a picture, then the pictures appear as prints on paper. `scripts/photo_prints.py <graded stills or clip@t…> -o renders/fx/prints.mov --durations <beats> [--settle --flash --border 14 --tilt 1.5]` (3:4 / 3:2 print shapes). Place it on V4 in Normal mode, above the look. Shutter SFX on the first frame.
 - **Split screen and native-language words** (story-montage): in 9:16, split top/bottom (Crop Top 25 % + Bottom 25 %, Position Y ±480). Put the key words in the local script, placed in the picture's space (HyperFrames on V5).
-- Captions: phrase-aware, 2–4 words, safe zone (clear of top 220 px, bottom 320 px, right 120 px). Styles: *Clean* (white, subtle shadow), *Bold Kinetic* (key word highlighted in brand colour, pop-in), *Editorial* (serif, lower-third). Use `/embedded-captions` for animated styles, `create_caption_track` for clean ones.
+  - **Stacked layout with a seam caption (v0.20, a brief option):** `scripts/split_stack.py` previews the two panes, writes the Premiere recipe (Scale, Position, Rotation and Crop a pane; top pane on V2, bottom on V1) and puts **one** caption line on the seam, on V5. The seam sits at 42–60 % of height. A vertical clip keeps its full width and half its height in a pane; a landscape or rotated clip keeps about 63 % of its width, so pick shots whose subject sits inside that. It refuses a two-line caption and a plate outside the safe zone. Panes fill their half (`cover`); there is no letterboxed fit yet.
+- Captions: phrase-aware, 2–4 words (one line of 3–8 for a poem, a letter or slow narration; a held text card takes lines of up to 6 words: CLAUDE.md §3), safe zone (clear of top 220 px, bottom 320 px, right 120 px). Styles: *Clean* (white, subtle shadow), *Bold Kinetic* (key word highlighted in brand colour, pop-in), *Editorial* (serif, lower-third). Use `/embedded-captions` for animated styles, `create_caption_track` for clean ones.
 - HyperFrames cards (`/motion-graphics`): stat callouts, lists, step numbers, maps, quotes. Render 1080×1920 alpha `.mov` → `renders/overlays/`.
+- **Brief-picked blocks (v0.20):** `scripts/graphic_blocks.py`, local and free. Each is an option the brief names (its `Type & graphics` lines), never a default, and a reel takes few of them. Each renders ProRes 4444 alpha for V5, a still, and a sidecar that `caption_lint.py` reads. The script refuses a block that leaves the safe zone. Latin text only: Bengali or Devanagari words stay with HyperFrames. Use HyperFrames too for anything richer than a fade, a rise or a wipe.
+  - `chapter-bar`: a thin progress bar, an "n / N" pill or dots from the EDL's section times, for a reel over about 40 s with named sections.
+  - `font-swap`: one word of a card in a second typeface, same size and colour. Not on a text-card reel, whose profile keeps one face.
+  - `inset`, `strap`, `lower-third`, `callout`: a picture window, a label strip, a name line, a frame around one thing in the picture. Never over a face. `--y` is the top edge for these and the middle of the type for `count-up` and `font-swap`; the sidecar's `box` has the real edges.
+  - `count-up`: a number counting to its value. Sourced numbers and real project data only: `--source` is required and the brief names it. On bright, busy footage the small label needs a plate or a darker shot under it.
+- **Translated subtitles (v0.20, a brief option):** `scripts/subs_translate.py` (CLAUDE.md §5). The machine draft is a starting point, not burn-ready: on the test take 3 of 5 judged lines were wrong (tense, mood, a dropped word). The director reads every line in `subs_en_review.md` before the export; the editor's own English lines (`--lines`) are the safer route for a poem.
 - **Word cards (default for 1–2-word kinetic type):** `scripts/render_type_cards.py` renders 1080×1920 transparent PNGs. It handles the font, glow and shadow, and fails if the text leaves the safe zone. Place them on V5 with a 3-frame scale pop (Motion keyframes). Use HyperFrames for anything animated beyond a pop.
   - Anton and Bebas aren't installed by default. The macOS fallbacks are **DIN Condensed Bold** and **Impact**.
 - **End cards:** composite the card over the actual outro frame (export a still) and check that it clears faces and the main subject. In the pilot, the first position sat on Durga's face.
 - **Text behind subject:** `scripts/text_behind.py`, which is local and free. Use it on a steady hold of an idol or person against a contrasting background. It fails on busy, ornate full-frame close-ups, so test a still first (`motion-and-ai.md` §2).
+  - **A card behind the subject (v0.20):** `--card <png with alpha>` in place of `--text`. A designed move: only from the brief's effect list, on a steady hold. The matte keeps nearby objects (a pipe, a railing beside the head) in front of the card and leaves hair edges soft on a pale card, and the frame scan misses both, so look at a still and a full-rate strip (`motion-and-ai.md` §2).
 - **Animated titles and graphics:** HyperFrames `/motion-graphics` → ProRes 4444 alpha on V5 (`motion-and-ai.md` §1).
 
 ## F. Sound design (A2 / A3)
@@ -319,17 +347,39 @@ The director judges a sound new to the studio by ear before a reel relies on it.
 | Reveal / big turn | bass drop (`gemini_bass_drop_boom.wav`) | `earshot_sub_drop` |
 | Section change | — | `earshot_reverse_swell` (swells into the cut, peaks 0.52 s in, just after it) |
 | Emotional turn | music drops out for 0.5–1 s (silence is an effect) | |
+| Big hit (hook, climax), from the effect list | music out for half a beat (0.19–0.43 s; the references' median 0.27 s) at −24 dB, back on the hit; a riser leading in plays inside the gap. Not possible with Instagram's library audio | same |
 
 **Prepare SFX before placing them:**
 ```
 .venv/bin/python scripts/sfx_prep.py assets/sfx/*.wav -o projects/<name>/sfx
 ```
 It trims leading silence and peak-normalises to −3 dBFS. Originals are untouched. Library files differ about 10× in level and often start late, so this way one clip gain means the same thing for every file.
-- **Place each SFX by its transient**, not its file start: the report gives the transient time (≈ 0 after prep, except risers and whooshes, whose peak is the sync point). It should land within 2 frames of its visual cause.
+- **Place each SFX by its transient**, not its file start: the report gives the transient time (≈ 0 after prep, except risers and whooshes, whose peak is the sync point). It should land within 2 frames of its visual cause. In a music-led reel, check first whether the music already hits at that picture event (the accents in `analysis/beats.json`, or the waveform). The director's saved music-led references cut on a strong music hit 53 % of the time (42 % by chance), and 16 of 42 pull the music out for about a quarter of a second before a hit; whether an effect also goes on a spot the music already hits is the brief's call (sound-study-01, v0.23.1). The director picked the cut-in mix over the shipped one on two A/Bs, with and without a music drop-out (2026-12-03, v0.23.3). The brief turns it on per reel ("Cut in", below); without it today's A2 levels stand.
 - **List every placed SFX** in the EDL's `audio` list (`file`, `start`, `in`, `gain_db`) or in `analysis/sfx_cues_v<N>.json`, in the same form. The pregate then finds each one in the export (`scripts/sfx_sync.py`):
   - missing, or more than 2 frames off its plan, is a FAIL;
   - a weak match, a level off the plan or masking in every band is a WARN that someone listens to;
   - with earshot installed, it also draws `sfx/sound_sheet.png` for the reviewer.
+
+**Cut in, not on top (v0.24, a brief option on a music-led reel; sound-study-01).** The director picked effects cut into the song over effects laid on top at a fixed level, on two A/Bs of puja-night-2 (2026-12-03): one with a music drop-out, one without. The brief's Sound line turns it on, and `scripts/sound_plan.py` plans every rule below. (Readers' notes on the director's 111 saved references found no sound effects in 77; in the music-led ones the song makes the hits.)
+1. **On the music's attack.** The effect's sync point (a hit's attack, a whoosh's or riser's peak) sits on the strongest music onset within 2 frames of its picture event. In the references the hit lands about half a frame after the cut (+0.47 frame, 439 music-led cuts). The sound stays on the music's attack: a cut more than a frame off it becomes a note in the round's proposal, and the editor moves the cut only on the director's yes, never in an approved section (CLAUDE.md §1).
+2. **Take turns.** Where the music plays, an effect either fuses with the music's own hit or stays out. No broadband side-chain ducking: the references don't use it. The hook's hit and the climax may each take a **drop-out** (the "Big hit" row above) when the brief's effect list names it (§0).
+3. **In the key.** A tonal effect (a boom, a sub hit, a pitched riser) is tuned at its hit to the song's tonic, its fifth or the bass note sounding there, whichever is nearest (within 6 semitones), and measured after.
+4. **Level from the song at that moment, not a fixed dB.**
+   - A hit lifts the mix about 3.9 dB over the second before (the references' median at a music-led hit cut, 439 cuts). Where the song already rises that much, the effect only adds weight: +3 dB in its own band.
+   - A whoosh sits +6 dB in its own band and a swish +3 dB. A riser stays 3 dB under the song before the moment.
+   - The playbook's level is the starting point (cinematic-montage swishes: −13 dB). A move of more than 3 dB from it goes to the director as an A/B first.
+   - Every effect must be findable in the export. One that sits on the song's own hit is marked `fused` in the cue list: `sfx_sync.py` reports it FUSED, and the pregate checks it with `scripts/fused_check.py`, which takes the plan's mix without that hit away from the export and asks that what is left be the planned sound, within half a frame and 3 dB. A boom one frame late, a different sound in its place, a missing or a doubled boom all fail. It is never raised just to pass.
+5. **Short tails.** An untuned effect ends, with a 60 ms fade, before the next music hit and the next effect. A tuned one may ring to the next accent.
+6. **No repeat inside a bar.** The same effect again within one bar reads as a pattern laid on the song. A `big` moment is always kept.
+
+- **How to run it.** Write `analysis/sound_cues_v<N>.json` from the approved effect list. It names the EDL, the song (`music.file`, and `music.mode`: `baked`, or `ig-audio` when Instagram adds the song at upload) and one entry per effect: its `kind` (hit, boom, swish, whoosh, riser, shutter, pop), its `file`, where it goes (`at`: `{"cut": n}` for the cut into shot n, or `{"t": seconds}`), and `big` for the hook's hit and the climax. Then:
+  ```
+  .venv/bin/python scripts/sound_plan.py run --cues projects/<name>/analysis/sound_cues_v<N>.json -o projects/<name>/analysis/sound_v<N> --cues-out projects/<name>/analysis/sfx_cues_v<N>.json
+  ```
+  It writes `PLAN.md` (each effect's frame, level and tuning, what was dropped as a repeat, any cut off the music's attack), the processed sound files, and the cue list the pregate takes (`--sfx-cues`). Place each effect at its `start_frame`. Keep the `-o` folder: the fused check reads its `fused_ref/` files. A mistake in the cue file comes back as one plain message. Every field is in `projects/sound-study-01/CUE_FILE.md`. Keep the word "guide" out of an effect file's path: `sfx_sync.py` skips any cue whose path has it.
+- **With Instagram's library audio** the song is added at upload and `_IG` carries the effects alone, so a drop-out is impossible: plan in `ig-audio` mode, against the guide copy (CLAUDE.md §4c). The director picked the cut-in mix in this mode too.
+- **What is measured and what isn't.** The levels and the drop-out's size are first values, from the director's 42 saved music-led references and one reel. Nothing has been placed in Premiere from a plan: the first reel to turn this on is a pilot, and files a CR with what Premiere did to the timing. On the shipped puja-night-2 export, clip starts snap to a frame and the AAC export plays 21.33 ms late; the plan models both.
+- earshot's `critique` and its `sfx render --pitch` are not for this job: the first can't tell on-top from cut-in, and the second retunes only a hit's attack.
 
 Music: cut on the beat for section changes, duck under speech, last note lands on the final frame.
 

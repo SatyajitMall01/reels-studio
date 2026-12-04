@@ -6,7 +6,7 @@
 | Arch version | 0.5.0 |
 | Type | skill · template · harness |
 | Severity | workaround (≈ 25 min lost, 4 director round-trips) |
-| Status | open |
+| Status | partly done (v0.23.0): the session rule and the template's stills folder are in; the two follow-ups queued in `studio/BACKLOG.md` |
 
 ## What happened
 1. **Two projects open.** `create_project` opened `puja-night-2.prproj` *alongside* `my-reel.prproj` (the previous reel's session had left it open). `get_project_info` on the new project still reported my-reel's `Reel_my-reel_v10` as the active sequence, so any call relying on "active sequence" could have edited the finished pilot.
@@ -38,3 +38,8 @@
 ## Follow-up (round 5): import dialog hang
 - **What happened:** `app.project.importFiles([...mov], true, bin, false)` with suppressUI = true still opened Premiere's **Import Files** progress dialog. The dialog never finished, and the bridge timed out with no result. Premiere was in a full-screen Space the editor can't reach, so it took the director's screenshot to find the dialog. After the director clicked Cancel, the same import run alone in a tiny script finished in seconds.
 - **Proposed change:** in the reality doc, put imports in their own small script call (never in the same call as placement, stills or save), and on a bridge timeout ask the director to look for an Import / Export / Save dialog first. Consider a `verify_premiere_connection` extension that reports "Premiere has a modal dialog open".
+
+## HQ decision
+**Partly done** (HQ, 2026-12-03, checked against the files on studio v0.22.0).
+- **Added in v0.23.0** (patch; safe mid-reel: wording and one empty folder): `SKILL.md` Phase 1 says only this reel's Premiere project is open and it is the main file; `projects/_template/renders/stills/.gitkeep`.
+- **Queued in `studio/BACKLOG.md`:** the bridge drop during a blocking export (`bridge_unavailable` after a 45 s timeout while `exportAsMediaDirect` still finishes; four reels report it) with the Auto-Save copy reopen check; and imports in their own small script call (`importFiles` with suppressUI still opened the Import Files dialog). Neither is a row in the reality doc yet.

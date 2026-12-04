@@ -54,6 +54,7 @@ Ask in **two short rounds**, with multiple choice wherever possible (AskUserQues
 **Round 1: the idea (ask before looking at footage)**
 1. What's this reel about, in a sentence or two? What happens in the clips? Is anyone speaking (on camera or VO)? → sets **reel type**: `talking-head` · `music-montage` · `hybrid`. Record it in `project.md`.
    Then propose the **playbook** from `playbooks/README.md` (`music-montage` → `cinematic-montage`; `talking-head` → `creator-explainer`; `hybrid` with a voiceover and one recurring character → `story-montage`; other `hybrid` → both, by stretch). If nothing fits, use the closest one and file a CR for a new playbook.
+   **Flow (v0.14):** every reel is `footage-first` (this skill as written) unless it is the voice-led pilot. A pilot reel records `Flow: voice-led (pilot)` in `project.md` and follows `studio/plans/voice-led-pipeline-2026-11-29.md` ("Pilot run sheet"): words approved first, then the voice, then the radio edit, and only then pictures. Its other steps are this skill's. Don't opt a reel in on your own: the pilot's retro decides whether the flow spreads.
 2. What should viewers feel or do at the end? (laugh · learn · be inspired · follow · save · click link)
 3. Who's it for?
 4. Length? (15–20 s · 30–45 s · 60 s · whatever the story needs)
@@ -66,13 +67,18 @@ Offer choices that fit *this* footage, for example:
 - Look: **Camera-true (default, effects-playbook §A0)** · or a creative look on top: Warm Film · Teal & Orange · Moody Desat · Clean Bright · Mono Drama · Match reference. **Show, don't name:** put the camera-true frame first on a camera | camera-true | look sheet at phone size, from 3–4 of the director's own stills (night, a face, a wide), using `scripts/look_preview.py` for the looks (effects-playbook §A3 film table, with measurements). Offer at most 2–3 looks that fit the footage, at 30 %. If the director leans to a look, also send a 6 s phone sample of the 3 hardest shots: goddess approved a look on stills and rejected it on the full reel. Most film looks (all the Kodak ones, `muted_red`) are **dropdown only**: tell the director they're one manual pick in Phase 4, and that `muted_red`'s Hue vs Sat curve is a second UI step.
 - Pace: calm (3–5 s shots) · medium (2–3 s) · fast (1–2 s), pre-selecting what the reference measured
 - Effects intensity: subtle · signature moments only · heavy / stylised
-- Captions / words: none · Clean · Bold Kinetic · Editorial. For music-montage, default to **title + end card only**. Use beat words only when the director supplies words that mean something; never invent filler words.
+- Captions / words: none · Clean · Bold Kinetic · Editorial. For music-montage, default to **a title only**; an end card is the director's pick (CLAUDE.md §4a). Use beat words only when the director supplies words that mean something; never invent filler words.
 - Music: their file in `assets/music/` · mood + BPM for you to suggest
 - Anything that must or must not happen
 
 ## Phase 1: Preflight & footage analysis
 1. `verify_premiere_connection`. If it fails, stop and give the CEP panel steps. Read `premiere://config/get_instructions` once.
 2. `get_project_info`, `list_sequences`, `list_project_items`.
+   - **Premiere session** (puja-night-2, 2026-10-18): only this reel's project is open, and it is the main file.
+     - List `app.projects`. If another reel's project is open, ask the director to close it before `create_project` or `open_project`: with two open, `get_project_info` reported the other reel's active sequence, and the director's adjustment layer landed in the other project.
+     - After any bridge reconnect, read `app.project.path`. A path under `Adobe Premiere Pro Auto-Save/` is an auto-save copy, and saving there forks the project: compare its time with the main file and reopen the main project. If the auto-save is newer, ask the director first.
+     - Address the reel's sequence by its ID (`sequenceID`), never as the active sequence.
+     - Run an import in its own small script call, never with placement, stills or a save. On a bridge timeout, ask the director to look for an open Import, Export or Save dialog before retrying: an import dialog hung the bridge once, and the same import alone finished in seconds.
    - **Premiere sample media:** Premiere 2026's New Project screen imports Adobe sample clips by default (`mediaPath` under `/Users/Shared/Adobe/Premiere Pro/*/Sample Media/`), plus an auto-built `Sequence 01`.
      - If you find them, list them for the director and ask before removing anything.
      - On a yes, remove them with the temp-bin delete in `premiere-mcp-reality.md` (`delete_multiple_project_items` and `delete_project_item` are broken), plus `delete_sequence`. Confirm with `list_project_items`. Only the project references go; Adobe's sample files on disk stay untouched.
@@ -116,7 +122,7 @@ Offer choices that fit *this* footage, for example:
    ```
    It gives cuts per minute, shot lengths, flashes, motion, picture (luma, contrast, saturation, warmth) and loudness. Put the numbers in the brief as targets.
 4. Timing source, by reel type (CLAUDE.md §4):
-   - **If the soundtrack is existing Instagram audio** (a library song, or another reel's original audio): open its Instagram page now and note whether it's a library song or "Original audio" and who made it, then cut to a stereo guide copy of it (CLAUDE.md §4c). Don't wait until posting.
+   - **If the soundtrack is existing Instagram audio** (a library song, or another reel's original audio): open its Instagram page now and note whether it's a library song or "Original audio" and who made it, then cut to a stereo guide copy of it (CLAUDE.md §4c). Don't wait until posting. An "Original audio" is only as long as its reel, and that length caps the runtime: write the guide's length beside the target runtime in `project.md`. If the guide is shorter than the target, say so and offer the routes: the song's library version if Instagram has one, the original audio at its own length, or another song (diwali, 2026-11-09: a 20.8 s original audio against a 30–45 s target).
    - `talking-head` / `hybrid`: transcribe the speech with `scripts/transcribe_reel.sh <name>` (local Whisper: free, offline, word-level), which produces `transcripts/takes_packed.md`. It reads `raw/a-roll/`, or the files you name: pass an external VO or the reference's audio (`scripts/transcribe_reel.sh <name> projects/<name>/audio/vo.wav`). Hindi or Bangla: add `--model large-v3-turbo --language hi` (or `bn`). `--scribe` uses ElevenLabs Scribe instead, when `.env` has a working key.
    - `music-montage` / `hybrid`: run the beat grid on the music track:
      ```
@@ -135,7 +141,8 @@ Offer choices that fit *this* footage, for example:
 → Now ask **Round 2** of the interview.
 
 ## Phase 2: Write the brief + cut plan
-1. Fill in `projects/<name>/brief.md` completely: **playbook** (and any rule this reel overrides, with the reason), idea, hook, references turned into measured parameters, **Treatment** (pace, colour stages A1–A4 with A3/A4 marked "none" unless the director picked a look or texture, named effects and transitions with their beats, type, sound), the **effect list** (every designed move: speed change, slow motion, step-print, zoom, shake, wipe, flash, type matte, text-behind, each with its shot and why; default **none**, two or fewer is the guide, effects-playbook §0), the framing (for landscape footage the 16:9 film frame is offered first, §B), the clip table, must/must-nots, open questions.
+1. Fill in `projects/<name>/brief.md` completely: **playbook** (and any rule this reel overrides, with the reason), idea, hook, references turned into measured parameters, **Treatment** (pace, colour stages A1–A4 with A3/A4 marked "none" unless the director picked a look or texture, named effects and transitions with their beats, type, sound), the **effect list** (every designed move: speed change, slow motion, step-print, zoom, shake, wipe, flash, type matte, text-behind, each with its shot and why; default **none**, two or fewer is the guide, effects-playbook §0), the framing (full frame by default on vertical footage, with a boxed picture, a 16:9, 4:3 or square window with type in the bars, offered as an option; for landscape footage the 16:9 film frame is offered first, §B), the clip table, must/must-nots, open questions.
+   **Style (v0.13):** when an approved profile exists for this kind of reel (`studio/styles/<profile>/STYLE.md`, made with `/learn-style`), the brief names it as `Style:` and aims inside its middle-half ranges (pace, hook, speech, pauses at cuts), or says which row it breaks on purpose. A profile never overrides CLAUDE.md, the restraint default or the director's notes.
    For **music-montage**, the Treatment must also include:
    - **Energy arc:** which song sections go up or down and where the shot length changes. Default: slow open → build → full → breath → payoff → outro. **Never one shot per bar for the whole reel.** That read as mechanical in the pilot. The music may be edited (e.g. intro joined to the main section on a downbeat).
    - **Generated shots (if any):** every AI-generated shot gets its own row, labelled **AI-generated**, with the prompt, why the footage can't provide it (or why its footage and stock are unusable), the ladder steps already tried, and the cost from the `gen_video.py` dry run. The director approves each at Checkpoint 1 (`motion-and-ai.md` §3).
@@ -145,6 +152,15 @@ Offer choices that fit *this* footage, for example:
    - EDL table: `# | clip | in | out | text / action | V1 move | V2/V5 | transition out | SFX`;
    - estimated runtime.
 3. **VO and dialogue reels: the line table.** In the brief, one row per spoken clause: `line | shot | what in the frame shows it`. Search the whole pool for each line, not a themed shortlist: `scripts/pick_sheet.py projects/<name>/analysis --all -o projects/<name>/analysis/picks/pool.jpg`, then a sheet of the best 3–6 clips per line. One subject per line, and never the same person twice unless it's a callback (director profile). In the first five reels, 11 rounds went to shots that didn't show their line.
+3b. **Generated voiceover (v0.13, when the brief's VO isn't recorded by a person).** The line table becomes `audio/vo/vo_lines.json` and `scripts/vo_render.py` renders it with VoiceStudio, locally.
+   - The brief states the **voice** (a saved VoiceStudio voice), **whose it is** (`own`, `designed`, or `consented: <who, where the written consent is>`), the **language**, the **engine**, and the reel's **use** (`commercial` or `noncommercial`). The script refuses a real third party's voice, and a non-commercial engine (OmniVoice) on a commercial reel; VoxCPM2 is commercial-OK for Hindi and English.
+   - Generated VO is labelled in the brief, and the Instagram package carries the AI label and the credit line ("Voice: AI, made with VoiceStudio").
+   - Place the lines on the music before cutting pictures: `scripts/music_gaps.py <music> --beats analysis/beats.json --lines audio/vo/vo_manifest.json -o analysis`. Lines sit in the music's quiet breaks where they fit; the rest go under the music, ducked −18…−22 dB (CLAUDE.md §3). Don't force a line onto a beat: it leaves dead air (the director's "AI" collection, reel 10).
+   - `--transcribe` gives word timings; cut on clause onsets as with a recorded VO (CLAUDE.md §4b).
+3c. **Pause map (v0.22, when the brief's `Voice pacing` is a poem, a letter or slow narration).** Before writing the EDL, run `scripts/pause_map.py <voice file> -o analysis --fps <sequence fps>` with `--lines <the written lines, one a row>` or `--transcript <word list>`. It reads the pauses from the sound, puts one cut in each line pause and writes `analysis/pause_map.md`, `pause_map.png` and `edl_skeleton.json` (CLAUDE.md §5).
+   - The skeleton has each shot's times and words and no clips: pick a picture for each shot, then save it as `analysis/edl_v1.json`.
+   - Read its warnings: a shot over the maximum with no pause to split at, a first cut after 4 s (CLAUDE.md §4a), a hold after the last line outside the profile's range, written lines that don't match the phrases found.
+   - Use the clean voice file (a VO stem) when there is one, not the mix. When the voice sits over music, look at `pause_map.png` before trusting the cuts: speech detection can take a sung vocal for speech or a music-only gap for a pause.
 4. **Write the EDL as `analysis/edl_v1.json`** (format in `scripts/preview_edl.py`'s header): per shot the camera clip, in-point and speed, the planned framing in Premiere's terms (Scale, Position, keys for pushes, at least 80 % of the width), dissolves and fades, and its `line` and `shows`. The storyboard, the offline preview, the pregate and the Premiere build all read this one file.
 5. **Storyboard and offline preview:**
    ```
@@ -156,7 +172,10 @@ Offer choices that fit *this* footage, for example:
    - The preview is the planned cut in the camera's own colour, with the VO or music, in a few minutes and without Premiere. Run the pregate on it (review-gate.md, with `--profile ig-quiet`, since its audio isn't loudness-matched) to catch jumps, black edges and framing before the build.
    - **Pace, picks, framing and slow-mo windows are settled on previews**; the build follows. Tell the director with every preview that its colour is the camera's, not the grade: goddess approved a look on stills and rejected it on the full reel.
 
+6. **Goldfish review (v0.13).** Before Checkpoint 1, run the `brief-goldfish` agent with only `brief.md`, the EDL, the storyboard, the playbook and the style profile. A reader with no memory of the chat lists what the written plan doesn't say. Fix the plan or turn each gap into a question for the director; never send a plan with an unanswered build-breaking gap.
+
 ### ⏸ Checkpoint 1: brief + cut plan
+The director can answer checkpoints and question rounds from the phone through Claude Code's Remote Control (`/remote-control`) while renders run on the Mac. Never run it in bypass-permissions mode.
 Give the director a short summary in chat: the concept, hook, look, 4–6 signature moments, runtime, and anything from their answers you couldn't honour. Send the storyboard and the phone preview as files. Wait for a yes or for changes. Notes on pace, picks or framing become a new EDL version and preview (`edl_v1b.json`), not a Premiere build.
 
 ## Phase 3: Rough cut (V1 / A1)
@@ -168,7 +187,7 @@ Give the director a short summary in chat: the concept, hook, look, 4–6 signat
 5. A1: Constant Power crossfade at every cut (`batch_add_transitions`, ~1 frame). `save_project`.
 
 ## Phase 4: Colour (playbook §A, strictly in order; camera-true by default, §A0)
-1. **A1 primary correction**: one `color_correct` per clip with contrast, temperature and tint only, then set exposure, highlights, shadows and saturation by script (playbook §A1, reality doc). Copy to same-setup clips with `copy_effects_between_clips`. Check the first clip by exported still before copying. Correct toward the camera file, not toward a number: fix casts and blown or crushed areas, and stop. Night shots keep the camera's exposure, with near-black taken to black and saturation trimmed back (playbook §A0, v0.12.1).
+1. **A1 primary correction**: one `color_correct` per clip with contrast, temperature and tint only, then set exposure, highlights, shadows and saturation by script (playbook §A1, reality doc). Copy to same-setup clips with `copy_effects_between_clips`. Check the first clip by exported still before copying. Correct toward the camera file, not toward a number: fix casts and blown or crushed areas, and stop. Night shots keep the camera's exposure, with near-black taken to black and saturation left at 100 (playbook §A0, v0.12.1).
 2. **A2 shot match**: compare adjacent shots and fine-tune with `set_effect_property`, staying inside each shot's camera bands.
 3. **A3 creative look: only if the director picked one in Round 2.** Ask for the manual step (create an Adjustment Layer; for a **dropdown** look, also pick it in Lumetri → Creative → Look on V3), place it on V3, apply a **preset** look with `applyLumetriPreset`, then set intensity (start at 30 %) and the table's adjustments by script (playbook §A3). `muted_red` adds the Hue vs Sat curve, a UI step. With no look, leave V3 empty, or disable an inherited layer **and** its Hue vs Sat curve.
 4. **A4 texture (optional)**: none on night phone footage; elsewhere, only if the brief has it, grain ≤ 5 % on V4, with the blend mode set by script (enum in the reality doc) + `set_clip_opacity`. Fade V4 with the picture at every fade to black. No extra sharpening.
@@ -184,13 +203,13 @@ Give the director a short summary in chat: the concept, hook, look, 4–6 signat
 ## Phase 5: Motion, effects, B-roll, graphics, captions
 Execute the Treatment from the brief, beat by beat:
 1. V1 moves, playbook §B: only those on the brief's effect list, plus gentle pushes on steady holds (§0). **Not on handheld footage**: shakes and snap zooms read as "jumps" there, so use push/pull on holds. **No punch-ins on night footage.**
-   **Stabilise only what needs it** (§0): pick the steadier take or part first (`shake_report.py`, `motion_holds.py`), then Warp only shots that still fail the shake limits, never one with an in-camera zoom or a whip. For speed-changed or interpreted clips, nest first: `seq.setInPoint/OutPoint`, target only V1, `createSubsequence(false)`, swap the nest in, then Warp the nest. Afterwards:
+   **Stabilise only what needs it** (§0): pick the steadier take or part first (`shake_report.py`, `motion_holds.py`), then Warp only shots that still fail the shake limits, never one with an in-camera zoom or a whip, over only the frames the reel plays (± 2), and above 110 % auto-scale only with the director's yes on the crop (playbook §0). For speed-changed or interpreted clips, nest first: `seq.setInPoint/OutPoint`, target only V1, `createSubsequence(false)`, swap the nest in, then Warp the nest. Afterwards:
    - re-measure with `scripts/shake_report.py` (before vs after);
    - scan the export for Warp's "Analyzing" banner, a text band mid-frame.
 2. B-roll on V2 at the trigger words, at real speed. Time effects (slow-mo, ramps, freeze, reverse, §C) only from the effect list.
 3. Transitions at the planned cuts, §D. Hard cut is the default; a non-cut transition only where the brief places one (§0).
-4. Graphics: HyperFrames motion graphics rendered as ProRes 4444 alpha and placed on V5, positioned per shot. Text-behind-subject goes on holds only, via `scripts/text_behind.py` (`motion-and-ai.md` §1–2).
-5. Captions on V5, in the style from the brief and inside the safe zone.
+4. Graphics: HyperFrames motion graphics rendered as ProRes 4444 alpha and placed on V5, positioned per shot. Text-behind-subject goes on holds only, via `scripts/text_behind.py` (`motion-and-ai.md` §1–2); `--card` puts a card there instead (v0.20, effect list only). The small brief-picked blocks (chapter bar, strap, lower third, callout, inset, count-up, font-swap word) come from `scripts/graphic_blocks.py`, the stacked layout from `scripts/split_stack.py` and translated subtitles from `scripts/subs_translate.py` (effects-playbook §E, v0.20).
+5. Captions on V5, in the style from the brief and inside the safe zone. Group words from the local Whisper word list at pauses and clause boundaries, and never split words that belong together: a name, a number and its unit, a verb and its particle, an idiom (v0.13; the director's "AI" collection, reel 9). Captions are made locally; never upload the audio for them. Before the overlay render, run `scripts/caption_lint.py` on the text items or the subtitles file (v0.14.2: reading rate, words per line, with `--poem-lines` for a poem, a letter or slow narration (CLAUDE.md §3), the safe zone, words and numbers against the transcript, names, two items at once in the hook). Fix a FAIL, or write in `project.md` why it stands; it isn't in the pregate yet.
 6. After each group: `get_timeline_summary`, `list_clip_effects` on 2–3 clips to confirm nothing stacked twice, then `save_project`.
 
 ## Phase 5b: After Effects finishing (optional)
@@ -203,16 +222,17 @@ For shots that need **denoise, a real speed-ramp curve, Timewarp slow-mo or glow
 Plan which shots go through After Effects in the brief's Treatment, and say so in the round summary. Stabilisation stays in Premiere (Phase 5): AE's Warp Stabilizer can't be run by script.
 
 ## Phase 6: Sound design & mix
-- SFX on A2 where **this reel's playbook** allows them (its Sound section), from the menu in `effects-playbook.md` §F. Levels: the playbook's (cinematic-montage swishes about −13 dB; otherwise −14…−18 dB).
+- SFX on A2 where **this reel's playbook** allows them (its Sound section), from the menu in `effects-playbook.md` §F. Levels: the playbook's (cinematic-montage swishes about −13 dB; otherwise −14…−18 dB). With cut-in sound on in the brief (music-led reels), place and level come from `scripts/sound_plan.py` instead (§F "Cut in").
   - **Source real sounds first** (§F "Where sounds come from"): the director's own, then Openverse CC0 via `scripts/sfx_fetch.py`, picked with earshot's `--rank` and trimmed with `earshot find`, then the designed sets.
   - Run `scripts/sfx_prep.py`, place each by its transient, and list each one in the EDL `audio` list (or `analysis/sfx_cues_v<N>.json`) so the pregate can find it in the export.
   - Credit lines (`sfx_fetch.py credits`) go in `project.md`, and a CC BY credit in the Instagram caption.
   - A sound new to the studio goes to the director as an A/B before the reel relies on it.
+  - **Cut-in sound (v0.24, the brief's Sound line; music-led reels).** Write `analysis/sound_cues_v<N>.json` from the approved effect list, run `scripts/sound_plan.py run --cues …` (§F "Cut in" has the fields and the command), and read `PLAN.md`: what moved, what was dropped as a repeat, and any cut more than a frame off the music's attack, which goes into the round's proposal as a note. Place each effect at the `start_frame` in the cue list. `--cues-out analysis/sfx_cues_v<N>.json` writes that list where the pregate takes it (`--sfx-cues`); keep the plan's `-o` folder, because the fused check reads its `fused_ref/` files. The first reel to do this is a pilot: log what Premiere did to the timing and file a CR.
 - Music on A3:
   - section changes on the beat;
   - planned silence drops;
   - talking-head / hybrid: `setup_ducking` under A1 (−18…−22 dB under speech, about −8 dB in gaps);
-  - music-montage: music leads, peaks −1…−3 dB, no ducking.
+  - music-montage: music leads, peaks −1…−3 dB, no ducking. A planned drop-out (effects-playbook §F) isn't ducking: it's an edit of the music at one moment, on the brief's effect list like any designed move.
 - A1:
   - talking-head: dialogue peaks −6…−3 dB;
   - music-montage: natural sound muted or ≤ −20 dB unless it adds impact.
@@ -225,12 +245,13 @@ Plan which shots go through After Effects in the brief's Treatment, and say so i
    .venv/bin/python scripts/encode_master.py renders/masters/<name>_v<round>_master.mov -o renders/previews/<name>_v<round>_phone.mp4 --phone
    ```
    The `--phone` copy (≤ 29 MB) is the review copy sent to the director as a file. A reel whose audio is added in Instagram also gets an `_IG` master (the guide audio muted on a duplicate sequence) and its own encode.
-   **Check the audio straight away** (`ffmpeg -af volumedetect`, max_volume > −20 dB). If it's silent, write `analysis/mix.json` and rebuild the audio with `scripts/mix_from_edl.py`. Note it in the round summary.
+   **Check the audio straight away** (`ffmpeg -af volumedetect`, max_volume > −20 dB). The `_IG` file with its guide muted is the one file that must be silent (step 4, `--profile ig-silent`). If any other file is silent, write `analysis/mix.json` and rebuild the audio with `scripts/mix_from_edl.py`. Note it in the round summary.
 3. Run `analyze_footage.py` on the export, look at its contact sheet, and check the first 3 s plus 2–3 risky cuts with `scripts/cut_view.sh`.
 4. **Verify the file** (codec, size, fps, bitrate, BT.709 tags, black or frozen frames, audio length, loudness):
    ```
    .venv/bin/python scripts/verify_render.py renders/exports/<name>_v<round>.mp4 --fps <seq fps> --expect <runtime>
-   .venv/bin/python scripts/verify_render.py renders/exports/<name>_v<round>_IG.mp4 --profile ig-quiet   # no-music upload version
+   .venv/bin/python scripts/verify_render.py renders/exports/<name>_v<round>_IG.mp4 --profile ig-quiet   # upload version with no music that still has sound (voice, natural sound, SFX)
+   .venv/bin/python scripts/verify_render.py renders/exports/<name>_v<round>_IG.mp4 --profile ig-silent  # upload version with the guide muted and nothing else on the track (v0.23): one silent stereo AAC track, no loudness check
    .venv/bin/python scripts/verify_render.py renders/previews/<name>_v<round>_phone.mp4 --min-mbps <floor encode_master printed>
    ```
    Fix every FAIL before the review gate: `--fix-tags` for missing colour tags, `--fix-loudness` for a mix outside −14 ± 2 LUFS, `encode_master.py` for a Main-profile or low-bitrate file. Re-run on the fixed copy. The pregate (Phase 7b) runs this check again.
@@ -250,6 +271,7 @@ Never skip it because your own metrics passed: in the pilot, every shipped defec
 Send the export path, runtime and a 3-line "what I did" summary. Ask the director to **watch it full-screen on a phone with sound**, then ask one question before accepting approval: "What would make it more cinematic?" (In the pilot, v1 was approved and then reopened five times.) On notes: start round N+1 and log the notes in `project.md`. Change only what was asked, on a new sequence version, then reply with a numbered list of changes mapped 1:1 to the notes. Route the notes first:
 - **pace, picks, framing or slow-mo windows:** a new EDL version and offline preview; rebuild in Premiere once the director OKs the preview;
 - **grade:** before any Lumetri change, show camera | now | proposed: `camera_fidelity.py` sheets of the current export and of a `preview_edl.py --only <the 3 hardest shots>` sample carrying the proposed `grade`, plus that 6 s sample on the phone. The sample's grade is approximate; say so.
+- **any other creative call the numbers can't settle** (a face lift, a cover, a title treatment): 3–5 labelled trials at phone size before the full render, and the director picks. On men-sit-alone, five hero face crops caught a pink patch the numbers had passed.
 
 Rewrite `## Now` when the round ends.
 
@@ -260,12 +282,12 @@ Read `instagram-strategy.md` (same folder) first: where it disagrees with the `i
 - **at most 5 hashtags, all on the reel's real subject**: no tool or brand tags;
 - **the AI credit line**, since AI edited every studio reel: one detailed line on what AI did, with the footage and direction the director's. Use the verified handles in `instagram-strategy.md` (@claudeai, @adobevideo; never @premierepro);
 - **the AI info label:** **on** only if the reel contains an AI-generated shot (`motion-and-ai.md` §3); **off** for AI-edited real footage;
-- alt text, location, and the cover frame timecode;
+- alt text, location, and the cover frame timecode (or, when the director asks for a designed cover, a double exposure of two graded frames from the export: `scripts/double_exposure.py still`, contrast restored by default, with type added by the reel's own cover step);
 - no collab invite and no Story share (director profile).
 
-**Posting** happens only when the director asks for that post. Follow `ig-posting-reality.md` (iPhone Mirroring), and stop before Share: the director taps it. Check that "Upload at highest quality" is on before Share.
+**Posting** happens only when the director asks for that post. Follow `ig-posting-reality.md` (iPhone Mirroring), and stop before Share or Schedule: the director taps it, after playing Instagram's own preview once on the phone (`ig-posting-reality.md`, "Before Share or Schedule"). Check that "Upload at highest quality" is on before Share.
 
-**After it's posted** (v0.12): check the reel as Instagram serves it, following `instagram-served-check.md` (same folder). Record in `project.md`:
+**After it's posted** (v0.12): ask the director for the reel's link, then check the reel as Instagram serves it, following `instagram-served-check.md` (same folder). Record in `project.md`:
 - Instagram's encode tier (basic or advanced);
 - the served resolution and bitrate;
 - the detail kept against our export;

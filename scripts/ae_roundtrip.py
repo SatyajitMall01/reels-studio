@@ -34,7 +34,9 @@ Ops (built-in effects only; match names verified on AE 26.5 with `ae_bridge.py e
               "passes" (2), "temporal": true adds temporal filtering. AE's defaults (1.0, 3 passes) cut
               noise 30 % on my-reel C027 but smeared texture
   timewarp    Timewarp (ADBE Timewarp), Pixel Motion, speed % (comp length = shot / speed)
-  time_remap  speed ramp: points are [comp_s, source_s relative to in_s], Bezier keys with ease %.
+  time_remap  speed ramp: points are [comp_s, source_s relative to in_s], Bezier keys with ease % (75 when left out).
+              "ease": 0 writes linear keys instead: a constant speed between points (a plain retime, no ramp).
+              Until v0.23 a 0 was read as "left out" and eased at 75 % (CR-20261112-could-not-go-home-diwali-v8-slowmo-and-blur)
               "blend": "pixel" turns on Pixel Motion frame blending, so the slow part of a ramp (e.g. 100 → 40 %)
               doesn't stutter on repeated frames (CR-20261108-kolkata-footage-catalogue item 4); "mix" = Frame Mix
   stabilise   NOT SUPPORTED. Added by script, Warp Stabilizer never analyses: every rendered frame
@@ -158,11 +160,18 @@ for (var i = 0; i < S.ops.length; i++) {
         var want = {};
         for (var k = 0; k < op.points.length; k++) { trp.setValueAtTime(op.points[k][0], op.points[k][1]); want[op.points[k][0].toFixed(3)] = 1; }  // source comp starts at in_s
         for (var k = trp.numKeys; k >= 1; k--) if (!want[trp.keyTime(k).toFixed(3)]) trp.removeKey(k);
-        var ease = new KeyframeEase(0, op.ease || 75);
-        for (var k = 1; k <= trp.numKeys; k++) {
-            trp.setInterpolationTypeAtKey(k, KeyframeInterpolationType.BEZIER);
-            trp.setTemporalEaseAtKey(k, [ease], [ease]);
+        if (op.ease === 0) {
+            // "ease": 0 = linear keys. KeyframeEase takes an influence of 0.1–100, so 0 can't be an ease, and
+            // `op.ease || 75` used to turn it into 75.
+            for (var k = 1; k <= trp.numKeys; k++) trp.setInterpolationTypeAtKey(k, KeyframeInterpolationType.LINEAR);
+        } else {
+            var ease = new KeyframeEase(0, op.ease || 75);
+            for (var k = 1; k <= trp.numKeys; k++) {
+                trp.setInterpolationTypeAtKey(k, KeyframeInterpolationType.BEZIER);
+                trp.setTemporalEaseAtKey(k, [ease], [ease]);
+            }
         }
+        report.params.time_remap_keys = op.ease === 0 ? "linear" : "bezier, ease " + (op.ease || 75) + " %";
         layer.outPoint = compDur;
         if (op.blend == "pixel" || op.blend == "mix") {
             // The remap samples the nested source comp at in-between times, so the blending has to be on the

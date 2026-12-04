@@ -55,7 +55,8 @@ From `studio/director-profile.md`: no collab-post invites, no sharing the reel t
 
 ## Posting
 Instagram-library music can't be added outside the app, so posts that use it go through the phone.
-- **iPhone Mirroring:** follow `ig-posting-reality.md`. Prepare the post **only when the director asks for that post**, and **stop before Share**: the director taps it.
+- **iPhone Mirroring:** follow `ig-posting-reality.md`. Prepare the post **only when the director asks for that post**, and **stop before Share or Schedule**: the director taps it.
+- **"Original audio" that is really a released song:** it runs only as long as the reel it came from. Look for the song's library version, and settle the route and the runtime in Phase 1 (skill Phase 1, step 4), not at posting.
 - **A reel with its own licensed audio** could go through Meta's Graph API instead: the pack's Publora flow, or the Instagram plugin's `instagram:configure`. That needs the director's account set up first, and still needs the director's explicit approval per post.
 
 ## Sources (from the CR)

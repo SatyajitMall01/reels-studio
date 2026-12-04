@@ -6,7 +6,7 @@
 | Arch version | 0.9.1 (studio at v0.11.0 at posting) |
 | Type | skill (cinematic-reel Phase 8, `ig-posting-reality.md`) · harness (iPhone Mirroring, AirDrop) |
 | Severity | workaround (a fix found after scheduling couldn't be swapped in before the post went out) |
-| Status | open |
+| Status | done (v0.23.0) |
 
 ## What happened
 1. **Music changed at posting.** The cut was timed to the reference's guide (152 BPM, "Telephones" by Vacations). At posting the director asked for "something Indian" picked "based on analytics and probability of a hit". Instagram's audio search shows no reel counts, and its Trending chart was off-story Bhojpuri originals. I picked "Maa Trending Version" (Shankar Mahadevan) for its trend label and topic fit. The cut was never checked against it beyond the director's ear.
@@ -35,4 +35,5 @@ None. The director handled posting. v10d is in `deliver/`, and project.md record
    - Better still, settle the posting song in Phase 1 (CLAUDE.md §4c already says to check the audio's Instagram page then).
 
 ## HQ decision
-<!-- HQ fills this in. -->
+**Done** (HQ, 2026-12-03, checked against the files on studio v0.22.0).
+- **Added in v0.23.0** (patch; safe mid-reel: wording only): `ig-posting-reality.md` rule 2, the Mirroring-lock note and a new "Before Share or Schedule" section; `SKILL.md` and `instagram-strategy.md` say "Share or Schedule".

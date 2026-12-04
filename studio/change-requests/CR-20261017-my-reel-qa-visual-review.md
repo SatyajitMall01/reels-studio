@@ -6,7 +6,7 @@
 | Arch version | 0.4.1 |
 | Type | skill · script · rule |
 | Severity | workaround |
-| Status | open |
+| Status | partly: items 1, 2 and 4 are in the studio (v0.8.0, v0.12.0); item 3 and the cut-to-beat check are queued in `studio/BACKLOG.md` |
 
 ## What happened
 After approving v8, the director asked: "Are we not QAing videos for correctness and accuracy [with] reasoning?" Their other note was that the glittery AE looks were "cringe and less production grade".
@@ -40,3 +40,10 @@ Then a written per-shot review with a pass/fail and a reason for each shot (`ana
    - Premiere's *Light Leaks* transition (it strobes).
 
    Judge any added look by eye, at 100 % and in motion. Never judge it by luma alone. Default to film dissolve, cut, dip or flash.
+
+## HQ decision
+**Accepted; most of it is already built** (HQ, 2026-12-03, checked against the files on studio v0.22.0).
+- **Item 1, the scan.** `scripts/pregate.py` (v0.8.0) runs the every-frame scan on each export. Its flags are `frozen` (repeated frames), `luma_jump`, `black`, `white` and `blur_dip`, and a typed designed span allows only its own flags. `scripts/quality_probe.py` (v0.12.0) adds grain, busyness, flicker and cadence per shot. **Not built:** the cut-to-beat offset check (no script measures it), and a scripted scan for Warp's banner (the editor looks for it in skill Phase 5, and the reviewer's checklist names it).
+- **Item 2, the per-shot review.** The review gate (`review-gate.md`): a reviewer on a different model gives each shot a verdict before the director sees a cut, and a designed span is typed, so a flag inside it is marked as intended.
+- **Item 3, selects by worst frame.** Not built. It stays in `studio/BACKLOG.md` ("`CR-20261017-my-reel-qa-visual-review` leftovers").
+- **Item 4, the taste rule.** `playbooks/cinematic-montage.md`: "Never stack decorative looks", and no Premiere *Light Leaks* transition. Restraint has been the default since v0.12.0 (effects-playbook §0).

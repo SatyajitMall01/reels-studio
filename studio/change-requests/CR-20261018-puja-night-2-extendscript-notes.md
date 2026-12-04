@@ -6,7 +6,7 @@
 | Arch version | 0.5.0 |
 | Type | skill (premiere-mcp-reality.md) |
 | Severity | workaround |
-| Status | open |
+| Status | partly done (v0.23.0): 20 of the 29 notes are in the reality doc; the workflow items queued in `studio/BACKLOG.md` |
 
 ## What happened
 Verified on Premiere 26.5.2 + MCP 1.2.9 during the puja-night-2 v1 build. Each cost a failed run or a silent mistake.
@@ -67,3 +67,11 @@ Verified on Premiere 26.5.2 by exported stills matched to source frames (NCC ≥
 29. **Optical Flow by script: QE `trackItem.setTimeInterpolationType(2)`** (verified on 26.5.2, readback `timeInterpolationType` = 2; 0 = frame sampling, 1 = frame blending presumably). The DOM TrackItem has no interpolation call, and MCP `set_time_interpolation` only calls QE `setFrameBlend(bool)` whatever mode is passed.
     - At 150 % speed, frame sampling steps 1-2-1-2 source frames (frame-difference cadence 0.24, velocity jitter 2.9 px). Optical Flow: cadence 0.11, jitter 0.6, no visible warping on people or lights.
     - Proposed: a reality-doc line, and an upstream note so `set_time_interpolation` calls `setTimeInterpolationType` with the requested mode.
+
+## HQ decision
+**Partly done** (HQ, 2026-12-03, checked against the files on studio v0.22.0).
+- **Added in v0.23.0** (patch; safe mid-reel: reality-doc notes only), to `premiere-mcp-reality.md`: 20 of the 29 notes. Each is marked "reported" with this reel's name, because HQ did not re-test them in Premiere.
+- **Already there:** 4 notes.
+- **Left out:** item 23 (the doc already uses `JSON.stringify`); item 3's `out` (it isn't a reserved word); look slots 34 and 35 (the doc says never to write them); item 25's own line that Warp needs the Analyze button for most clips, because reels disagree.
+- **Where reels disagree, the doc says so:** `refreshMedia` (worked here; it rendered a wrong overlay on another reel); the transition `remove` arguments (`(true, true)` here, `(false, false)` elsewhere: read `numItems` back); Warp analysis by script (3 of 3 clips on kolkata, 7 of 25 here, one clip at a time on diwali; the `stabilize_clip` row is now ⚠️). Item 29's "0 = frame sampling" is marked assumed.
+- **Queued in `studio/BACKLOG.md`, not written:** read back the music clip's source in/out after placing it; measure shake first and never go above the default Smoothness (item 27); nest-then-Warp softens a reframed clip, which corrects the skill's own nest recipe (item 28); two Premiere tests (`stabilize_clip` analysis, the `remove` arguments).

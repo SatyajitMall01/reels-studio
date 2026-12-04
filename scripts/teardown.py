@@ -49,12 +49,15 @@ def frames(path: Path, fps: float) -> np.ndarray:
     return a[: a.size // (SW * SH * 3) * SW * SH * 3].reshape(-1, SH, SW, 3).astype(np.float32) / 255
 
 
-def measure(video: Path, out: Path, threshold: float, every: float) -> dict:
+def measure(video: Path, out: Path, threshold: float, every: float, min_cut_s: float = 0.0) -> dict:
+    """min_cut_s: leave out "cuts" before this time (learn_style.py passes 0.10: a cut at 0.03 s is the file's first frame,
+    not an edit). The default 0 keeps every detection, so the teardown loop's numbers don't change."""
     out.mkdir(parents=True, exist_ok=True)
     fps, dur = probe(video)
     err = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(video), "-vf", f"select='gt(scene,{threshold})',showinfo",
                           "-an", "-f", "null", "-"], capture_output=True, text=True).stderr
-    cuts = [float(x) for x in re.findall(r"pts_time:([\d.]+)", err)]
+    found = [float(x) for x in re.findall(r"pts_time:([\d.]+)", err)]
+    cuts = [c for c in found if c >= min_cut_s]
     bounds = [0.0] + cuts + [dur]
     spans = [b - a for a, b in zip(bounds, bounds[1:])]
     flashes = sum(1 for x in spans if x < 0.12)        # a flash or a 1–2 frame transition reads as two cuts
@@ -94,6 +97,8 @@ def measure(video: Path, out: Path, threshold: float, every: float) -> dict:
         "sound": {"lufs": last(r"I:\s+(-?[\d.]+) LUFS"), "lra": last(r"LRA:\s+(-?[\d.]+) LU"), "true_peak": last(r"Peak:\s+(-?[\d.]+|-inf) dBFS")},
         "sheet": str(out / "sheet.png"),
     }
+    if min_cut_s > 0:
+        rep["pacing"]["dropped_start_cuts"] = [round(c, 2) for c in found if c < min_cut_s]
     (out / "report.json").write_text(json.dumps(rep, indent=1))
     return rep
 

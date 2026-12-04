@@ -6,7 +6,7 @@
 | Arch version | 0.9.1 |
 | Type | script · skill · rule |
 | Severity | workaround (did it the slow way, about 1 h of trial) |
-| Status | open |
+| Status | partly done (v0.23.0): proposal 1 is in the reality doc; proposals 2–5 queued in `studio/BACKLOG.md` |
 
 ## What happened
 The director's note after v3: "multiple jumps and misalignment, shake and frame rate issue". The plan was to stabilise 12 handheld shots with Warp Stabilizer in Premiere 26.5.2, by script.
@@ -55,4 +55,6 @@ The director's note after v3: "multiple jumps and misalignment, shake and frame 
 5. **Step-print rule:** at 25 fps use `--step 8.333` (exactly 3-frame holds, as in the reference). `--step 8` gives 3-3-3-4 holds, which read as a once-a-second hitch.
 
 ## HQ decision
-<!-- HQ fills this in. -->
+**Partly done** (HQ, 2026-12-03, checked against the files on studio v0.22.0).
+- **Added in v0.23.0** (patch; safe mid-reel: reality-doc notes only), proposal 1: the `stabilize_clip` row in `premiere-mcp-reality.md` (the `method` argument is ignored and the default is Subspace Warp; the property indices; set properties right after adding, one clip at a time; changing the method after analysis doesn't re-solve; No Motion over the maximum scale renders black). Marked reported, not re-tested by HQ.
+- **Not built; queued in `studio/BACKLOG.md`:** proposal 2 (a `SKILL.md` Phase 5 step: stabilise in a clip-sized sequence, export, measure, cut from the render; default method Position, Scale, Rotation); proposal 3 (`stab_compare.py` and `clean_window.py` into `scripts/`, and a `frame_scan.py` flag for Warp's black "extreme cropping" frames); proposal 4 (give the size change to the steadier shot of a same-axis pair); proposal 5 (`--step 8.333` for step-prints at 25 fps).

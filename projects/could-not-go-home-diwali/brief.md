@@ -276,3 +276,107 @@ The director: 12 and 19 "look a little fake ... different from the rest of the f
 ### v10d changelog (2026-11-13, director after the upload)
 - **01 without the synthetic motion blur.** The v8 blur (minterpolate + tmix inside a mask) read on the phone as haze, bled into the driver's head and broke the match with 02–03. 01 is back on the stabilised camera footage, with the same framing, timing and grade. Nothing else changed.
 - The other v8 item, 12 and 19 at 50 % (Timewarp), stays.
+
+## 9. v11 proposal: Checkpoint 1 (2026-11-15, studio v0.12.1)
+**Status:** draft for the director's approval. v11 is a redo of the posted v10d (`Reel_could-not-go-home-diwali_v10d`, map `analysis/map_v10d.json`, 17 shots + end card, 33.92 s), built on a clone. v10d itself is never edited.
+**Kept exactly:** story, the six Hinglish letter lines, shot order, the horizontal 16:9 frame, the baked Cinematic depth, bar-locked hard cuts, runtime 33.92 s, the "Maa" song added in Instagram.
+**Samples:** `renders/previews/could-not-go-home-diwali_v11_samples_phone.mp4` (38.5 s, six labelled segments), `analysis/v11/samples/grade_compare_v10d_cam_v11.jpg`, `analysis/v11/samples/type_sheet_v11.jpg`, `analysis/v11/samples/denoise_crops_08_14_15.jpg`.
+
+### 9.1 Picture (measured on Premiere renders of `TEST_v11_grade`, a clone of v10d)
+- **Night shots by the rule** (camera mean < 0.25, measured inside the window): 01 (0.215), 02 (0.195), stock 07 (0.143) and 12 (0.158). 03 (0.253) is graded with 01–02 as one ride. The stall shots measure 0.33–0.41 (bright-lit), so they're graded as day shots: camera exposure, no black point.
+- **No exposure lift.** v10d had +0.6 on 01 **and** 02, +1.0 on 07, +0.4 on 12, and −0.1…−0.3 / +0.08…+0.29 on the stall shots, all balanced for the roti look. v11: Exposure 0 on every own shot.
+- **Black point: Lumetri Blacks −5 on 01, 02, 03 and 12** (the number HQ asked for, below). Basic Saturation stays **100**: Lumetri's Blacks is a toe curve, and saturation on camera tones above 0.15 moves only ×1.01–1.04 (HQ's linear emulation needed ~90).
+- **Highlights:** Whites −5 on 15 and 16 (they clipped 0.03–0.17 points over the camera's own burn at Exposure 0).
+- **The +5 % push is gone:** each shot holds its first-key framing (static).
+- **The V3 roti look is off: camera-true.** Your call, below. With the look on, every shot renders 0.07–0.12 darker than the camera and near-black sits at ~0.08 (matte). v10d hid the darkening with the per-shot lifts the night rule now removes, so the look and the night rule don't fit together.
+- **Camera check** (`tools/window_fidelity_v11.py`, camera_fidelity's v0.12.1 judge inside the window; the studio script can't see the window yet): every own shot PASSES. 07 WARNs (sat ×1.06; stock decode range). 12 (Saturation 80) and 19 (Saturation 85, Sharpen −30) are allowed: deliberate matches of stock/AI to the director's footage (v5b, v7).
+- **Grain** (`quality_probe.py --window 0,606,1080,608`; the posted v10d measures 6 FAILs inside the window):
+  | Shot | v10d | v11 (camera-true) | v11 + light denoise |
+  |---|---|---|---|
+  | 01 | 0.49 | 0.51 → **0.10** at Blacks −10, unmeasurable (flat areas black) at −5 | – |
+  | 02 | 0.62 FAIL | 0.65 → **0.32** at Blacks −3 | – |
+  | 03 | 0.38 | 0.48 → **0.12** at Blacks −7 | – |
+  | 08 | 0.66 FAIL | **0.82 FAIL** | 0.70 → 0.34 (window clip) |
+  | 14 | 0.56 FAIL | **0.82 FAIL** | 0.74 → 0.53 (window clip) |
+  | 15 | 0.52 FAIL | **0.56 FAIL** | 0.51 → 0.41 (window clip) |
+  - The black point fixes 01–03, so **01–03 don't need denoise** (HQ suggested it there).
+  - The grain over the line is on 08, 14, 15: bright stall shots whose camera grain the matte look had been flattening. Light AE Remove Grain (0.6, 2 passes, temporal; `analysis/v11/ae_jobs_v11_dn.json`, frame match OK) cuts it 20–52 % and keeps texture at 1:1.
+  - 08 is also a 1.5× crop-in (Scale 42, 67 % of the width) on night footage, which v0.12 advises against. Kept as approved: it breaks the 08 → 09 jump cut.
+- **Lumetri Blacks → black point (calibration for HQ, `analysis/v11/bp_A.json`, `bp_B.json`):** camera luma where the render first rises above 2/255:
+  | Blacks | 0 | −3 | −5 | −7 | −10 | −20 | −30 |
+  |---|---|---|---|---|---|---|---|
+  | black point | 0.0075 (identity) | **~0.04 ≈ HQ's 0.035** | 0.05–0.055 | 0.057 | 0.068 (all of < 0.07 goes black) | 0.078 | 0.10 |
+  - Mid-tones barely move at −3…−5 (camera 0.15 → 0.146–0.149); HQ's linear version C darkened them to 0.12.
+  - −10 and beyond FAIL the crush limit on the auto shots. **−5 is the pick**: it PASSES every check and is the strongest black point inside the limit on all three.
+
+### 9.2 Type and graphics (HyperFrames → ProRes 4444 alpha on V5)
+- **Letter lines written on in handwriting**, word by word at pen pace (13 characters/s, 0.06 s lifts), with a feathered left-to-right wipe. Each line then holds to be read and fades over its last 3 frames, in the same corners as v10d. Sample: L1 over 01–03 (`graphics/v11_writeon/`, `renders/overlays/v11/v11_L1_writeon_sample.mov`).
+- **Handwriting** from the type sheet (local fonts, no downloads): **A Bradley Hand (recommended**: reads as an ordinary pen hand and stays legible at phone size), C Snell Roundhand (formal letter), B Noteworthy (marker). Kalam (an Indian handwriting face, Google Fonts, OFL) is possible if you OK the download.
+- **End card:** "Mera diya bhi jalaana" written on, then "— tumhara beta" signed in one quicker stroke, then @satyajitmall. Optional soft gold glow (done in the graphic, no AE pass needed).
+
+### 9.3 Effect list (designed moves, effects-playbook §0)
+| # | Move | Shot | Why | Status |
+|---|---|---|---|---|
+| 1 | Text behind the subject: "Maa" (Bradley Hand 260 px, top-right of the window) | 02 driver turn, 1.56–3.12 | The letter's first word, behind the man it's written for. His head tucks the M's first stroke and reveals it as he turns | proposed (sample segment 3) |
+| 2 | Text behind the subject: "Agle saal, / pakka." | 18 car-washer, 26.92–28.52 | The promise, behind the man who looks up. It replaces L6's corner line on 18, so the line isn't shown twice; 19 then plays clean into the end card | proposed (segment 4). Risk: he moves a lot, so "pakka." is half hidden behind his face for part of the shot |
+| – | Slow motion 50 % (AE Timewarp) on 12 diya and 19 cracker man | 12, 19 | Carried from v8 (your pick). v0.12 allows synthetic slow motion only when you pick it on a phone sample; a 50 fps diya pickup would make it real | carried, unchanged unless the inserts change |
+- Text-behind is a reel-local tool (`tools/text_behind_v11.py`): a person matte from HyperFrames `remove-background`, and the word drawn behind it as an alpha overlay, so V1 and its grade stay untouched.
+- **Not used (rejected on this reel):** synthetic motion blur, step-prints, slow motion on hands (beyond the carried 12), rack pulls, Real-ESRGAN, added grain, lifting night shots.
+
+### 9.4 Optional finishing (only what you pick on the phone sample)
+- **Light denoise (AE) on 08, 14, 15** (segment 2). Recommended: it's the only way these three get near the grain line without the matte look.
+- **AE glow on the diya** (segment 6): threshold 92, radius 20, intensity 0.15. The studio default (80 / 0.25) bloomed the yellow cards, so it was rejected. Frame mean +0.018.
+- **Topaz on Higgsfield (`upscale_video`)** as a test against AE denoise, on **08, 14, 15** (HQ proposed 01–03, but the black point already fixed those). It needs your explicit OK to upload those clips; otherwise no raw footage leaves the Mac.
+- **Sound:** CC0 ambience via `scripts/sfx_fetch.py` (auto engine 01–03, distant crackers, a match strike at the diya), under the IG song. You chose no SFX last time, so this is an offer, not a default.
+
+### 9.5 Inserts (12 Pexels diya, 19 Veo cracker man, 07 Pexels Maa's hands: "a little fake")
+- **First choice, real pickups**, shot per the shooting guide (landscape, held still, 25 fps at 1/50 s, ISO ≤ 800; Cinematic mode is fine):
+  - a diya lit at home, **at 50 fps 1/100 s** so its slow motion is real;
+  - a family member's hands making roti (07: as recorded it's dark and flat, 0.143, and the night rule won't lift it);
+  - a man lighting a cracker or sparkler (19), if one can still be filmed.
+- **Otherwise:** Kling 3.0 pro image-to-video on Higgsfield (≈ 7 credits per 4 s draft; cap 90 credits for this reel, 0 spent). The prompt's light and colour come from `film-emulation-prompts`, then the v10 insert blend (the reel's handheld path + matched grain). Every paid call needs your yes. AI-labelled.
+- **Or keep 12 and 19 as posted.**
+
+### 9.6 What v11 changes vs v10d (summary)
+Grade (no lifts, night black point, look off, push off) · handwriting write-on lines + end card · up to two text-behind moments · optional denoise on 08/14/15 · optional diya glow · inserts per 9.5. Runtime 33.92 s.
+
+### 9.7 As built: v11 (2026-11-15/16), after the director's Checkpoint 1 answers
+Sequence `Reel_could-not-go-home-diwali_v11` (a clone of v10d; `analysis/es/build_v11.jsx`), 33.92 s, the same 17 shots on the same frames.
+- **Grade: camera-true.** The V3 roti look is off (its clips disabled). Exposure 0 on every own shot. Blacks −5 on 01–03. Whites −5 on 15 and 16. Saturation 100. Framing held at each shot's first key (no push).
+- **Light AE denoise** (Remove Grain 0.6, 2 passes, temporal) on 08, 14 and 15.
+  - 14 and 15 stay over the studio grain line in the export (0.68 / 0.57); the director accepted them as is (2026-11-16).
+  - A stronger denoise (1.0 × 3) and Topaz didn't do better. Topaz lost to AE on all three shots, so it isn't used.
+- **Inserts (AI-generated, Kling 3.0 pro on Higgsfield, image-to-video from a still; Instagram AI label ON):**
+  | Shot | Start still | Used frames | Lumetri | Credits |
+  |---|---|---|---|---|
+  | 07 Maa's hands making roti | Pexels 38001819 frame at 2.4 s | 26–65 of 97 (24 fps → 25 frame for frame) | Blacks −10, Saturation 70 (the stock's lifted, oversaturated look pulled toward the reel) | 7 |
+  | 12 a woman lighting a diya at home | Pexels 34565049 at 12.96 s | 12–99 of 121, real time | Blacks −5, Saturation 80 (as v10d) | 8.75 |
+  | 19 a man lighting a cracker fountain | v10d's approved first frame (Pexels photo 5882889) | 30–109 of 121, real time | Exposure +1.2 (an AI shot with no camera grain; at 0 its window read 0.04), Saturation 85 | 8.75 |
+  - Prompts: `renders/gen/v11/S07_prompt.txt`, `S12_prompt.txt`, `S19_prompt.txt` (`film-emulation-prompts`).
+  - 12 and 19 now play in **real time**. Their Timewarp slow motion is gone.
+- **Type (V5):** one HyperFrames alpha overlay, `renders/overlays/v11/v11_writeon_full.mov` (`tools/writeon_v11.py`).
+  - L1–L5 in **Kalam Bold 48 px**, written on word by word, in v10d's corners and spans.
+  - End card: "Mera diya bhi jalaana" (Kalam Bold 92) written on, "— tumhara beta" (Kalam Regular 62) signed, @satyajitmall, with a soft gold glow.
+- **Text behind the subject (V2):**
+  - "Maa" on 02 (Kalam Bold 250);
+  - "Agle saal, / pakka." on 18 (Kalam Bold 140).
+
+  These are line 6. Shots 16 and 19 carry no line.
+- **Sound:** unchanged guide on A3 for `_mix`. CC0 ambience is offered as an A/B (`audio/ambience_v11.wav`) and goes in only on the director's pick.
+- **Higgsfield spend:** 33.5 of this reel's 90 credits (24.5 Kling + 9 Topaz).
+
+### 9.8 v11b changelog (2026-11-16, review gate v11 fixes)
+- **07 (AI):**
+  - re-rolled with Kling from a flat-roti stock frame, frames 20–59;
+  - light AE denoise;
+  - Lumetri Exposure +0.2, Contrast +20, Blacks −10, Saturation 90.
+- **12 (AI):**
+  - source frames 33–120 of the first generation;
+  - the director's handheld path from v10 (path only, no grain);
+  - two more re-rolls let the diya go out, so they aren't used;
+  - the opening 2 s, with the match at the wick, stays a held moment.
+- **19 (AI):** 16:9 from an outpainted Pexels photo, frames 20–99. The fountain sprays beside him from the first second. Lumetri Blacks −5, Saturation 85.
+- **End card:** written on from 31.76. The title completes by about 32.45 and the signature by about 32.8.
+- **"Maa" on 02:** Kalam 185 px, written on, kept clear of the right IG band.
+- **Line 6 on 18:** one row at 104 px, written on, with his hair tucking under "saal".
+- **Higgsfield:** 68.75 of 90 credits used on this reel.

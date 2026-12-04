@@ -1,5 +1,484 @@
 # Studio Changelog
 
+## 0.24.0 — 2026-12-04
+
+**Cut-in sound: on a music-led reel the brief can now have each sound effect placed and levelled against the song, with a pregate check for effects that sit on the song's own hit.** (minor, safe mid-reel: off unless a brief turns it on. A reel with no fused cue gets the same pregate rows and exit code as before, and no reel in flight uses it.)
+
+**Why.** The director asked for sound effects cut into the music, not laid on top of it, and picked the cut-in mix over the shipped one on two A/Bs of puja-night-2, with a music drop-out and without one. The sound study built the tools; HQ sent them back three times before promoting them.
+
+**What changed:**
+- `scripts/sound_plan.py` (new). `run --cues analysis/sound_cues_v<N>.json -o <folder> --cues-out analysis/sfx_cues_v<N>.json` reads the reel's EDL and a cue file written from the approved effect list. It puts each effect on the music's own attack, tunes a boom to the song, sets its level against the song at that moment, drops repeats inside a bar, and plans a drop-out before a big hit when the music is baked in. It writes `PLAN.md`, the processed sounds and the pregate's cue list. `--mode ig-audio` plans for a reel whose song Instagram adds at upload.
+- `scripts/fused_check.py` (new). An effect on the song's own hit can't be found by its waveform. The check takes the plan's mix without that hit away from the export, and what is left must be the planned sound, on its frame and at its level.
+- `scripts/sfx_sync.py`: a cue marked fused is reported FUSED and counts toward no FAIL, WARN or exit code. Its decode now seeks after `-i`: before, an audio-only AAC file lost its first 1,024 samples and an MP3 could land up to 50 ms off.
+- `scripts/pregate.py`: when a cue is FUSED, `fused_check.py` runs and gets its own row. A fused cue the plan carries no check for fails.
+- Rules: CLAUDE.md §3 (the A2 default stays; the plan's levels when the brief turns cut-in sound on), §4c and the opening list (a planned drop-out is a designed move, not ducking), §5; SKILL.md Phase 6; effects-playbook §0 and §F ("Cut in": six rules, how to run it, a drop-out row); the cinematic-montage playbook; the brief template's Sound line; the review gate and the guide.
+- `scripts/tests/test_sound_plan.py` (new; the first test in `scripts/tests/`).
+
+**Tested.**
+- HQ, from `scripts/`: the tool's test passes at 23.976, 25, 29.97 and 30 fps; `sfx_sync.py` on the shipped puja export still reads 14 of 14; puja planned from its cue file gives 10 effects, 8 found and 2 fused, and `fused_check.py` passes both (+6.3 dB at the climax, on its frame).
+- Build agent, in a sandbox copy: pregate output on the shipped export byte-identical before and after; 16 of 16 broken mixes read as intended through the pregate's own function (a boom 1 to 5 frames late, a tone in its place, removed and doubled all FAIL; the whole mix 20 ms late passes with the offset reported; a silent file and another song WARN); a bad cue id and wrong-typed values are refused with one plain message; the decode fix exact on WAV, .m4a, MP3 and MP4.
+- Review agents, twice, before the patch: the earlier faults reproduced and then gone (a hit at 0 s falling to −40 dB, stacked drop-outs, tracebacks, a cue id writing outside the output folder, a late boom passing).
+
+**Not built yet.**
+- Nothing has been placed in Premiere from a sound plan, and no whole pregate has passed end to end with a fused cue on a real export. The first music-led reel to turn cut-in sound on is a pilot and files a CR.
+- The levels and the drop-out's size are first values, from the director's 42 saved music-led references and one reel. The director heard 16 s of one reel, with A always first; the hook wasn't in it.
+- Natural sound or a hand-added effect under a fused hit hasn't been tried: the fused check should warn, not pass.
+- `sfx_sync.py` skips any cue whose path contains "guide", fused ones too.
+
+## 0.23.3 — 2026-12-03
+
+**The director picked cut-in sound on two A/Bs; the sound study's follow-up change request is accepted in part and lands with the tool.** (patch, safe mid-reel: one sentence in effects-playbook §F brought up to date. No level, rule or tool changes, and no reel in flight is affected.)
+
+**Why.** v0.23.1 queued the cut-in rules until the director had heard a fair A/B. The study session rebuilt the A/B from the shipped export and made a second with the song untouched, as an Instagram-audio reel needs. The director picked the cut-in mix on both. The study then filed `CR-20261203-sound-study-rules-settlement` to settle the five rule conflicts HQ had listed.
+
+**What changed:**
+- effects-playbook §F: the note from v0.23.1 no longer says the cut-in rules wait for the director's ear. It records the verdict, and that today's levels stand until the planning tool and its pregate check are in `scripts/`.
+- The settlement change request is decided: items 2, 5 and 6 accepted as wording, items 1, 3 and 4 accepted in substance but blocked on the tool. The three earlier sound change requests each carry an update line.
+- `studio/BACKLOG.md`: the sound section lists what must pass before the tool, the fused check and the wording land together as one minor version.
+
+**Tested.**
+- Review agent, from the audio: each A/B's A side matches the shipped export (correlation 0.9995); B's music is untouched in the Instagram-audio version, and `sfx_sync` finds 5 of 5 effects there; +3.9 dB, +0.47 frame and n 439 re-derive; `test_sound_plan.py` passes 42 of 42 at 25 fps.
+- HQ: each half's loudness re-measured (−14.1 and −14.0 LUFS; −14.1 and −14.1); `scripts/sfx_sync.py` line 72, the tool's constants and "0 of 107 studio EDLs carry an effect kind" checked in the files.
+- **A correction to 0.23.1:** the shipped climax boom reads +7.5 dB in its band against a like-for-like mix, not +11.4, and the offset comes from frame snapping plus the AAC export's 21.33 ms delay, not a one-frame slip.
+
+**Not built yet.**
+- `sound_plan.py` and the fused-cue check are not in `scripts/`, so a cut-in reel can't pass the pregate today. The review found new faults: a hit at 0 s falls to −40 dB, drop-outs stack, no studio EDL can be read, and the test fails off 25 fps. The study session has a second fix list.
+- Nothing has been placed in Premiere from a sound plan. The first music-led reel after the tool lands pilots it.
+- HQ didn't hear the director's verdicts. They were given in the study's chat and are recorded in its write-up.
+- The A/Bs don't cover the hook, and A always played first.
+
+## 0.23.2 — 2026-12-03
+
+**The creator study's merge request reviewed: one public-repo rule added to `/learn-style`, and its nine change requests queued, parked on a question for the director, or rejected in part.** (patch, safe mid-reel: one line under "Never" in the learn-style skill. No reel rule, level or tool changes, and no reel in flight is affected.)
+
+**Why.** The director asked for a parallel chat to learn from one creator's account and send its proposal to HQ. `projects/creator-study-01/STUDY.md` arrived with ten tools, a proposed skill and nine change requests. A review agent went through the tools and the claims; HQ spot-checked them.
+
+**What changed:**
+- `/learn-style` "Never": no creator's handle, reel shortcode or link, or quoted words from a reel in a tracked file, and view and follower counts rounded so they don't point at one account. The study followed this rule; it wasn't written down anywhere.
+- Nine change requests decided:
+  - queued as builds: the scopes sheet, the grade stopping check (behind it; three of its sentences rejected as written), sound rows for style profiles, the stacked-screen reading in `learn_style.py`, the screen-focus pane;
+  - waiting on one question each for the director: a screen-lesson profile, a log shooting route, the rapid-shutter move, creator studies as a standing route;
+  - rejected: crash zoom and subject flash (not built, and they overlap moves already on the effect list).
+- `studio/BACKLOG.md` has a new section for them.
+- Nothing from the study is in `scripts/`, the playbooks or the shooting guide.
+
+**Tested.**
+- A hygiene scan of the 21 files that would be tracked (the write-up, the proposed skill, ten tools, nine change requests), by the review agent. HQ re-ran the handle search: 0 hits.
+- HQ checks:
+  - the scopes CR's "camera plates" are stock clips, processed plates and an AI-made insert (`projects/men-sit-alone/analysis/map_v5c.json`);
+  - `sound_rows.py` hard-codes the earshot path, and earshot's default detail tags exactly 20 events in each of the 49 files, which caps the events-a-minute row;
+  - `split_stack.py` has one pane fit, `cover`;
+  - the rapid-shutter preview exists: 1080×1920, 24 fps, 1.75 s.
+- One review claim didn't hold and was left out: `scripts/ae_roundtrip.py` has no parade scope (the word there is After Effects' name for a layer's effects group).
+
+**Not built yet.**
+- Nothing from the study has been tried on the director's camera footage or in Premiere, and no reel was watched at speed or heard by a person.
+- No pattern is shown to move views: one creator, with time mixed in.
+- The write-up and two change requests still carry a few quoted fragments and figures that point at the account. The study session has been asked to round or drop them before any commit.
+- The four questions for the director. (Answered later the same day: screen-lesson reels "Not now"; Apple Log is offered on their phone, so the log route waits on a test clip; rapid shutter "Opt-in, after tests"; creator studies "Fold into /learn-style". Recorded in the four change requests and `studio/BACKLOG.md`; no rule or tool changed. Three older questions were answered too: the local LTX tests run once the director has quit Premiere; poem cut timing (0.4 s against 0.7 s after a line) is shown both ways on the next poem reel before the profile changes; stock photo → animate stays case by case, with no standing route.)
+
+## 0.23.1 — 2026-12-03
+
+**The sound study's merge request reviewed: one measured note added to the sound-effects rules, and its three change requests queued.** (patch, safe mid-reel: one check step in effects-playbook §F. No level, rule or tool changes, and no reel in flight is affected.)
+
+**Why.** The director asked for a separate chat to work out how sound effects get cut into a music-led reel with the music, not laid on top, and to send its proposal to HQ. `projects/sound-study-01/STUDY.md` arrived with four tools and three change requests. A review agent re-derived the numbers and ran the tools; HQ re-ran the key check.
+
+**What changed:**
+- effects-playbook §F: in a music-led reel, check first whether the music already hits at the picture event, with two measured facts from the director's 42 saved music-led references (a cut on a strong music hit 53 % of the time against 42 % by chance; 16 of 42 pull the music out for about a quarter of a second before a hit). Whether an effect also goes there stays the brief's call.
+- Three change requests decided: the cut-in rules partly done (this note) and the rest queued; `sound_plan.py` and the fused-cue check queued as builds. `studio/BACKLOG.md` has a new section for them.
+- The "Real SFX" skill is not added (nothing was installed). Openverse and earshot were already in the studio.
+
+**Tested.**
+- The reference numbers, re-derived by the review agent: 111 references, 42 music-led, 827 cuts, 53.1 % against 42.5 %; drop-outs in 16 of 42 reels (59, median 0.27 s).
+- The study's `fused_check.py`, run by HQ on the real `puja-night-2_v6d_mix` export and on the study's two rebuilt mixes: the climax boom reads +11.4 dB in its band on the real export, −1.8 dB on the "on top" rebuild and +4.1 dB on the cut-in mix. `sfx_sync.py` passes 14 of 14 effects on the real export.
+- `test_sound_plan.py`: 26 of 26 pass (review agent).
+
+**Not built yet.**
+- Nobody has heard the cut-in mix. The study's A/B isn't a fair test yet: its "on top" side is a rebuild that buries the climax boom the shipped mix carries. The study session has been asked to rebuild that side from the real export.
+- The cut-in rules, `sound_plan.py` in `scripts/` and the fused-cue check wait on that A/B, the director's verdict and the fixes listed in the three change requests.
+- The creator study's nine change requests are still under review.
+
+## 0.23.0 — 2026-12-03
+
+**The change-request pass: 18 CRs closed, an `ig-silent` file check, a `slowmo` pregate span, Bengali and Hindi type in the small graphics tools, and the director's three decisions recorded.** (minor, safe mid-reel: new optional checks and wording that records what reels already found. One side effect needs care: after the FriBiDi install, type re-rendered from a reel's own tool can come out up to about 5 % narrower; see "Reels affected".)
+
+**Why.** 36 change requests were open. HQ triaged them (2 already done, 13 small fixes, 18 builds, 2 for the director, 1 rejected) and ran the fixes as three parallel lanes, each checked by HQ before it was applied. The director answered three questions on 2026-12-03.
+
+**What changed:**
+- **File check.** `verify_render.py --profile ig-silent`: an `_IG` file with the guide muted must hold exactly one audio track (AAC, 48 kHz, stereo) and be silent (true peak under −80 dBTP); no loudness row. `pregate.py --profile` passes it through. CLAUDE.md §4c and §5, `SKILL.md` and `review-gate.md` name it.
+- **Pregate.** A `slowmo` designed-span type that allows the `frozen` flag only.
+- **After Effects.** `ae_roundtrip.py` takes `"ease": 0` as linear time-remap keys; the default stays 75. **Not yet run in After Effects.**
+- **Type.** `graphic_blocks.py` shapes Devanagari and Bengali lines (they need `--font`; no letter-spacing; right-to-left and other Indic scripts are still refused). `split_stack.py` shapes a Bengali or Hindi caption on the seam. `render_type_cards.py` and `text_behind.py` name the plain layout they always had. CLAUDE.md §5 says so.
+- **Rules from reels** (wording only): the audio's Instagram page is checked in Phase 1; Creative Intensity is set by render, not from the preview's blend %; a clip is trimmed to the frames the reel plays, plus 2-frame handles, before Warp analyses it; the night grade's Blacks value (−3 to −5, by render); "Share or Schedule" and a "Before Share or Schedule" section in the posting notes; fitting an AI insert to its neighbours; the first use of the `film-emulation-prompts` skill; the guide copy is one continuous stretch of the audio (CLAUDE.md §4c).
+- **Premiere reality doc**: 145 → 198 lines, from three reels' notes (ExtendScript, Warp by script, Lumetri calibration). Every new row is marked "reported" with its reel, because HQ did not re-test it in Premiere; where reels disagree the doc says so.
+- **Template.** `projects/_template/renders/stills/`.
+- **Change requests.** 15 closed with a decision in this pass and 3 on status alone (2 already done, 1 rejected as a default). 18 builds stay open, each with a backlog line.
+- **The director's decisions.** Transition-led reels: an opt-in `transition-montage` playbook at 1080×1920, AI from stills only, today's caps (queued; 4K, clip uploads and higher caps not approved). A light sharpen for Instagram: offered per reel as a second upload file, never a default (queued). Bengali and Hindi type: install FriBiDi and test (done, below).
+- **Backlog.** A new section holds every leftover from this pass.
+
+**Tested.**
+- `ig-silent`: 11 real files under `mix` and `ig-quiet` give the same result on the old and the new script. 5 of 5 real muted `_IG` files pass; 6 of 6 files with sound fail. Made-up files: a leftover 60 or 70 dB down fails; 80 or 90 dB down and 1-LSB noise pass; no track, mono, 44.1 kHz, two tracks and AC-3 fail.
+- `slowmo`: Diwali v8 with `17.04-20.56:slowmo` returns 0, and 1 without it; a blur dip or black inside the span still fails.
+- `"ease": 0`: arithmetic and a mock only.
+- Type, by eye and not by a native reader: `graphic_blocks.py` shapes Bengali (Tiro Bangla) and Hindi (Kalam Bold, Kohinoor Devanagari), mixed Latin and Bengali works, and a Latin strap is pixel-identical to its v0.20 render. `split_stack.py` shapes a Bengali and a Hindi caption.
+- FriBiDi 1.0.18 (`brew install fribidi`, the director's OK): Pillow 12.3.0 then reports raqm, fribidi and harfbuzz.
+
+**Reels affected.**
+- `could-not-go-home-diwali` (at Checkpoint 2): nothing approved is re-opened. Its `_IG` file now has a profile it passes. Its saved After Effects job with `ease 0` would render linear keys if re-run. If the reel re-renders approved type from a tool in its own folder, that tool pins `layout_engine=ImageFont.Layout.BASIC` first, or the type can come out up to about 5 % narrower (measured at 96 px: DIN Condensed Bold 449 → 435, Helvetica 965 → 913).
+- `my-reel`: one saved After Effects job carries `ease 0`, as above.
+- Every reel folder: 74 tools there call `ImageFont.truetype` without naming a layout. HQ doesn't edit them.
+
+**Not built yet.**
+- The `transition-montage` playbook and the per-reel sharpened upload file.
+- `photo` and `hold` span types; a dead-stall floor inside a `slowmo` span (the quality probe drops cadence and flicker flags inside any designed span); `framemix` on `timewarp`.
+- The pregate doesn't read the brief to choose `ig-silent`; a muted export that isn't digital silence is untested.
+- Warp: the clip-sized-sequence step, the two compare tools and the black-frame flag (CR proposals 2–5).
+- Nothing in the reality doc's new rows was re-tested in Premiere.
+- Shaped type: no letter-spacing, centred on the Latin cap height, not read by a native reader. `docs/GUIDE.md`, its PDFs, `setup.sh` and `README.md` don't mention any of this yet.
+- Two study sessions (a creator study and a sound study) sent change requests on 2026-12-03; they are under review and not part of this version.
+
+## 0.22.0 — 2026-12-03
+
+**A pause map and cut-by-phrase planner: `scripts/pause_map.py` reads a voice's pauses from the sound and offers one cut in each line pause.** (minor, safe mid-reel: a new optional planning tool. Nothing in the pregate changes, no rule or approved profile changes, and no reel in flight is affected; the voice-led pilot is the natural first user.)
+
+**Why.** Gaps G2 and G12 of the "Reel Concepts" breakdown; the director said "Yes, build" on 2026-12-03. Since v0.15 a poem, a letter or slow narration keeps the voice's pauses and the cuts land inside them (CLAUDE.md §4b), but the editor had no tool to find them: Whisper's word times run into each other and show few real gaps.
+
+**What changed:**
+- `scripts/pause_map.py` (new): `<voice or video> -o <folder> [--fps N] [--transcript <words> | --lines <file>] [--mode auto|energy|vad] [--min-pause 0.25] [--line-pause 0.5] [--cut-after 0.4] [--min-shot 1.6] [--max-shot 4.4] [--end S]`.
+  - It finds speech and pauses from the sound. `energy` reads the level (a clean voice). `vad` uses speech detection (a voice over music). `auto` finds the pauses with speech detection, measures how far under the voice they sit, and picks `energy` at 34 dB or more.
+  - A pause of 0.5 s or longer is a line pause; a shorter one is free. Each line pause gets one cut, 0.4 s after the line ends, on a frame and inside the pause. A pause is left uncut when the cut would make a shot under 1.6 s.
+  - It writes `pause_map.json`, `pause_map.md`, `pause_map.png` (waveform, pauses, cuts) and `edl_skeleton.json` (each shot's times and words; the clips are picked after).
+  - It warns on a shot over 4.4 s with no pause to split at, a first cut after 4 s, a hold after the last line outside the spoken-poem profile's range, and written lines that don't match the phrases found.
+- `CLAUDE.md` §5 names the tool and §4b points to it. `SKILL.md` Phase 2 gets step 3c, before the EDL is written.
+- `studio/BACKLOG.md`: the planner is marked built; two new lines (sound-based pauses in `learn_style.py`; `check_tool_names.sh` false positives).
+
+**Tested.**
+- The voice-led pilot's clean voice (23.6 s, six lines placed at 0.20, 3.71, 6.80, 10.14, 13.76 and 17.77 s): `energy` and `auto` give 6 shots with cuts at 3.32, 6.28, 9.84, 12.96 and 16.76 s, each before the next line starts. `auto` chose `energy` (the pauses sit 52 dB under the voice). `vad` gives 7 shots, with one more cut at 15.12 s.
+- The 22 spoken-poem references (voice over music), run by an agent that didn't write the tool: `auto` picks `vad` on 22 of 22 (their pauses sit 3–21 dB under the voice). The references' own cuts fall inside a `vad` pause 65 % of the time against 33 % by chance, and inside a word-gap pause 15 % against 14 %. `energy` finds almost no pause under music.
+- A separate code review found three bugs: the default end rounded to under the last phrase, a silent file read as speech, and a cut on the pause's edge at 23.976 and 29.97 fps. All three are fixed and re-run on made-up files, and on 60,000 random pauses at seven frame rates, with no cut on or outside an edge.
+- `--lines` with a matching, a mismatched and an empty file, and `--transcript` on one reference, behave as written.
+
+**Not built yet.**
+- Under music, speech detection can take a sung vocal for speech or a music-only gap for a pause; nobody checked this by eye. It finds no pause in continuous loud sound (one reference), and it can't help when a reel cuts faster than the voice pauses (one reference).
+- Measured from the sound, the references cut a median 0.70 s after a line ends and hold a median of 8 line pauses a reel. The approved spoken-poem profile says 0.3–0.5 s and about 5. The profile is unchanged; the difference goes to the director.
+- `learn_style.py` still measures pauses from word gaps (G12's second half, in the backlog).
+- One clean voice was tested. `--lines` was tested with lines that weren't that take's exact words, so only its handling is covered. No reel has used the tool, and it isn't in the pregate.
+
+## 0.21.1 — 2026-12-01
+
+**A double-exposure cover has its contrast restored by default.** (patch, safe mid-reel: only `double_exposure.py still` changes, and no reel in flight uses it.)
+
+**Why.** The director compared the plain 50/50 mix with the contrast-restored one on the men-sit-alone sample and picked contrast restored as the standard for covers (2026-12-01). The plain mix lifts blacks and dims highlights, which goes flat at grid-thumbnail size.
+
+**What changed:**
+- `scripts/double_exposure.py still`: `--levels` is on by default; `--no-levels` gives the plain mix. `sheet` and `clip` are unchanged: a held double exposure or a dissolve inside a reel still shows the plain mix, as Premiere does.
+- `CLAUDE.md` §5 and `SKILL.md` (the posting package's cover line) say so.
+
+**Tested** on men-sit-alone v5c (A at 21.8 s, B at 24.6 s). With no flag: levels from 20.1–167.6 to 5.9–223.3, gain 1.474, blend luma p02/p50/p98 8.4 / 130.0 / 222.8, pixel-identical to v0.21.0's `--levels` sample. With `--no-levels`: 20.1 / 104.2 / 167.6, pixel-identical to v0.21.0's plain sample. With `--levels` written out: identical to the default. The script compiles.
+
+**Not changed or not tested.** `sheet` still shows candidate pairs as the plain mix, so a pair picked there looks punchier on the cover. The restore is skipped when the blend's own range is under 8 of 255; that case has no test on real footage. No cover with type has been made from a double exposure yet.
+
+## 0.21.0 — 2026-12-01
+
+**Double exposure: a shared tool for covers, a held double exposure and a long dissolve, with two rows in effects-playbook §D.** (minor, safe mid-reel: a new script and two new menu rows. No rule changes for a reel in flight, and neither reel in flight has a dissolve on its effect list.)
+
+**Why.** On 2026-12-01 the director paused the review-wipe sample near its end and wrote that the "transition effect" was amazing and should be used in covers and other reels. The frame isn't from the wipe tool. It is men-sit-alone v5c's own day → night Cross Dissolve (effect list row 2, 10 frames at 23.38 s) caught half-way: the day hero shot and the night portrait at about 50/50. At 10 frames (0.4 s) the look passes too fast to see in motion.
+
+**What changed:**
+- `scripts/double_exposure.py` (new), at 1080×1920, local, no network:
+  - `still --a SRC[@S] --b SRC[@S] -o out.png [--mode mix|screen|lighten] [--weight W] [--linear] [--levels]`: one blended frame with no type, a sheet with Instagram's 3:4 grid crop marked, and a JSON sidecar (sources, times, mode, luma of both sources and the blend). `--levels` stretches the blend back to the sources' own black and white points; it is a cover option, off by default.
+  - `sheet`: a labelled grid of candidate pairs, up to 16.
+  - `clip --hold W | --dissolve N [--ease]`: ProRes 422 HQ without audio, an H.264 phone preview, and a sidecar with a Premiere recipe worded from the reality doc.
+- `effects-playbook.md` §D: two rows, **Long dissolve** (20–40 frames; 10 or under reads as a soft cut) and **Double exposure, held** (1–3 s, from the effect list, counted toward §0's guide of two designed moves or fewer, steady shots, pair picked on the sheet).
+- `CLAUDE.md` §5: one line for the tool. `projects/_template/brief.md`: the effect-list example names both. `SKILL.md` (posting package): a designed cover may be a double exposure of two graded frames from the export.
+
+**Tested** on men-sit-alone v5c's export (25 fps), day hero + night portrait:
+- `still`, A 21.8 s + B 24.6 s, mix 0.5: luma p02/p50/p98 of 255 is A 15/113/223, B 6/70/206, blend 20/104/168 (milky). With `--levels`: 8/130/223, gain 1.47, 0.44 % of pixels at black, none at white.
+- `sheet`: 3 × 3 pairs (A at 21.2, 21.8 and 22.2 s against B at 23.8, 24.6 and 25.4 s). The row with A at 21.8 s reads cleanest by eye.
+- `clip --dissolve 30` (50 frames): first frame against A alone differs by 0.52 of 255, last against B alone by 0.42, frame 24's fitted weight is 0.483 (designed 0.483). `clip --hold 0.5` (48 frames): fitted weight 0.50 on frames 0, 24 and 47. Both are ProRes 422 HQ, 1080×1920, 25 fps, TV range, BT.709 tags, no audio.
+- Failures: a missing source exits 1 (re-run by HQ). The build subagent reported exit 1 for a time past the end and exit 2 for a weight of 1.5, for `--hold` with `--dissolve`, and for a 20-cell grid; HQ didn't re-run those three.
+- On this pair `mix` reads best; the build subagent found `screen` and `lighten` lose the night face.
+
+**Not built or not tested yet.**
+- Both Premiere routes: the QE Cross Dissolve at 20–40 frames, and a held mix (the reality doc has no verified way to set a static opacity by script). The baked hold mixes camera files before correction, so its two shots share one primary correction.
+- 10-bit, variable-frame-rate, rotated and 29.97 fps sources. Zoom, shift, image sources and `--ease` ran on synthetic files only.
+- A shared cover step that sets type on the plate, and the pregate with a held double exposure in the map.
+- `--dissolve N` mixes N−1 frames when the clip's frame count minus N is odd.
+
+## 0.20.0 — 2026-12-01
+
+**Eight of the nine picked blocks are built, each as an option a brief has to name: graphic blocks, the seam caption on a stacked layout, a card behind the subject, translated subtitles and the review wipe.** (minor, safe mid-reel: no default changed, `text_behind.py --text` works as before, nothing is wired into the pregate, and no reel in flight uses any of them.)
+
+**Why.** The director picked B1, B2, B3, B6, B7, B8, B10, B11 and B12 from the pass-3 list on 2026-12-01 (`studio/reviews/ai-saved-pass3-2026-11-30.md` §4) and said to build them.
+
+**What changed:**
+- `scripts/graphic_blocks.py` (new; B3, B6, B7, B8): `chapter-bar` (a bar, an "n / N" pill or dots), `font-swap`, `inset`, `strap`, `lower-third`, `callout` and `count-up`. Each renders ProRes 4444 alpha for V5, a still and a sidecar that `caption_lint.py` reads. It exits 2 and writes nothing when a block leaves the safe zone, when a count-up has no `--source`, or when the text isn't Latin.
+- `scripts/split_stack.py` (new; B2): a top/bottom stacked layout with one caption line on the seam. It writes a preview, the seam plate as alpha, a still with the Instagram bands shaded, and the Premiere recipe for each pane. Seam at 42–60 % of height.
+- `scripts/text_behind.py` (B12): `--card <png>` puts a card behind the subject, with `--card-x`, `--card-y`, `--card-scale` and `--card-fade`. Exactly one of `--text` and `--card`.
+- `scripts/subs_translate.py` (new; B10): `draft` (the cached large-v3 with `task="translate"`, offline, or the editor's own `--lines`), `review`, `approve --director-read` and `export`. The export is refused until the approval matches the exact text, and runs `caption_lint.py`.
+- `scripts/wipe_compare.py` (new; B11): each shot's camera file, at the export's own framing and ungraded, against the export under a moving wipe line; `--hold` parks the line and `--split-still` writes a still a shot. It reuses `camera_fidelity.py`'s matching. A shot with no camera clip or a weak match is skipped and listed.
+- Rules and pointers: `CLAUDE.md` §5 (four tool lines and `--card`), `effects-playbook.md` §E (what each block is for and its limits), `motion-and-ai.md` §2 (`--card`), `SKILL.md` (the graphics step), `review-gate.md` (the wipe at Checkpoint 2), `projects/_template/brief.md` (the blocks line and the effect-list example) and `creator-explainer.md` (the blocks as options, and the caption height trial).
+
+**Tested.**
+- Graphic blocks: 19 sample renders at 25 fps on a night test frame. HQ's own render had its alpha box equal to the sidecar's box, and four refusals (outside the safe zone, a count-up without a source) exited 2 with nothing written. `caption_lint.py` read six sidecars and passed.
+- Stacked layout: the Premiere recipe rebuilt in ffmpeg differs from the preview by a mean of 3.4 of 255. A seam outside 0.42–0.60, a two-line caption and a plate outside the safe zone each exit 2.
+- Card behind: on a seated man against a wall, the head and hands sit in front of the card. A pipe bracket beside the head also stays in front, and hair edges are soft on a pale card. The builder reports the `--text` path gives the same bytes as before; HQ didn't re-run that.
+- Translated subtitles: on the director's 44.6 s Hindi take, large-v3 loaded offline in about 3 s and translated in about 20 s: 31 lines of 2–4 words, 1.8–4.8 words a second, lint pass. HQ ran the gate itself: export before approval 2, approval without `--director-read` 2, approval 0, export 0, export after a text edit 2. **Of 5 lines judged, 3 were wrong** (past made present, a wish made a statement, a dropped "only"), and the flags missed the tense errors.
+- Review wipe: on men-sit-alone v5c (six shots asked for; 11.0 s out, H.264 High, 1080×1920, at the export's 25 fps) five shots matched at NCC 0.96–0.99 with a timing residual of 0 frames, one of them a 24→25 fps conformed clip. The stock shot, the only slowed one, was skipped at NCC 0.13, so slow motion is untested. On diwali v11e's boxed window (`--window 0,606,1080,608 --hold --audio`) two night shots matched at only NCC 0.50 and 0.55, and the end card was skipped as having no camera clip. HQ read both reports, rendered one shot itself (exit 0, 39 frames; on the still the picture runs unbroken through the line) and ran three failures: a missing map, an unknown shot name and a run where every shot is skipped each exit 1 with no video written. The builder's own check puts each side within 0.7–1.8 of 255 of its source; HQ didn't re-run that.
+
+**Not built yet.** B1, the caption height trial, waits for a talking-head reel. No block has been placed in Premiere on a real reel. Bengali and Devanagari text in `graphic_blocks.py`. A check of tense and mood for the machine translation. A letterboxed fit for the stacked layout. None of the new tools is in the pregate.
+
+## 0.19.0 — 2026-12-01
+
+**A film-performance reel that the brief names a long take may hold its first cut to 9 s, or not cut at all; the film-performance style profile is approved.** (minor, safe mid-reel: only a reel whose brief names a long take is touched, and no reel in flight is a film-performance reel.)
+
+**Why.** The director kept all ten rules of the film-performance profile (14 of their saved "Reel Concepts" reels) on 2026-12-01. Rule 3 needed a real choice against §4a's first cut by 4 s: the references hold the opening as one shot, with movement by 0.5–1 s and the first hard cut at 2–9 s (9 of 14 don't cut before 3 s, and 6 of 14 are one setup or long takes). The director picked "long take, brief-named".
+
+**What changed:**
+- `CLAUDE.md` §4a: a film-performance reel (the brief's `Style`) that the brief names a long take may hold its first cut to 9 s, or not cut at all when it is one take, with movement in the shot by 1 s. Every other reel keeps the first cut by 4 s.
+- `projects/_template/brief.md` (`Visual move`): the place where a brief names the long take.
+- `studio/styles/film-performance/STYLE.md` (git-ignored): approved with all ten rules. Reference habits that break a studio rule are named as not adopted: known songs baked into the export, subtitles in the bottom band and lines of 10–12 words, landscape and 4:3 files, and designed moves and graded looks as a default.
+- `studio/BACKLOG.md`: a first-cut check is listed as not built.
+
+**Tested.** Nothing to run: no script reads the first-cut rule. The edited rule lines and the profile's rules block were read back.
+
+**Not built yet.** No script checks an export's first cut against §4a, for any kind of reel. No film-performance reel has been made with the profile.
+
+**Also on 2026-12-01 (no rule file changed, no version).** The layout and graphics list of the "AI" folder's third pass (B1–B12) went to the director. Picked as brief options, never defaults: a caption-height trial (B1), the seam caption (B2), the chapter bar (B3), font-swap emphasis (B6), inset, strap and callout blocks (B7), the count-up stat card (B8), the translated subtitle lane (B10), the review wipe (B11) and a card behind the subject (B12). Dropped: the call-to-action end card (B4). None is built yet; the builds are queued in `studio/BACKLOG.md`.
+
+## 0.18.0 — 2026-12-01
+
+**A held text card may carry 7–15 words on 2–3 lines of up to 6 words, and a text-card reel may be one held shot; the text-card style profile is approved.** (minor, safe mid-reel: the lint adds warnings only for cards on screen 9 s or longer, the lint isn't in the pregate, and no reel in flight is a text-card reel.)
+
+**Why.** The director kept all ten rules of the text-card profile (11 of their saved "Reel Concepts" reels) on 2026-12-01. Rule 2 needed a real choice against the 2–4 words-a-line rule: the references hold 7–15 words on 2–3 lines for 9–14 s, at most 1.6 words a second, so a line runs to 5–6 words. The director picked "up to 6 words a line". Rule 4 (one held shot) meets §4a's first cut by 4 s, so §4a now names the case.
+
+**What changed:**
+- `CLAUDE.md` §3 (V5): a held text card, on screen 9 s or longer at no more than 1.6 words a second, may carry 7–15 words on 2–3 lines of up to 6 words. Captions and titles keep 2–4 words a line.
+- `CLAUDE.md` §4a: a text-card reel, where one held card is the reel, may be a single held shot with its motion inside the shot.
+- `scripts/caption_lint.py`: a card on screen 9 s or longer is checked as a held text card. It warns on a line over 6 words, or on more than 15 words in all. Cards under 9 s are not checked for line length, as before. The reading-rate check is unchanged (a card fails above 4 words a second).
+- `CLAUDE.md` §5, `effects-playbook.md` (the captions line) and `projects/_template/brief.md` (`On-screen text`) point to the rule.
+- `studio/styles/text-card/STYLE.md` (git-ignored): approved with all ten rules. Reference habits that break a studio rule are named as not adopted: designed moves and graded looks as a default, a library song baked into the export, and 16:9, 4:3 and sideways files.
+
+**Tested.** `caption_lint.py` on a five-item sample: a held card of 15 words on three lines of up to 6 passes; a 7-word line on a held card warns; 17 words on a held card warns; a 3 s card with a 7-word line is not checked; a 5-word caption line warns as before. The script compiles.
+
+**Not built yet.** The lint doesn't check a held card's 1.6 words a second on its own (with the 15-word limit it would only catch 15 words held under 9.4 s), and it doesn't count the card's lines. It isn't in the pregate. No text-card reel has been made with the profile.
+
+## 0.17.1 — 2026-12-01
+**A loop is a named ending the brief can ask for, and the place-montage style is approved with all ten rules** (patch, safe mid-reel: the default ending is unchanged, a held last shot or a cut to black; no reel in flight asks for a loop).
+
+**Why.** The director kept all ten place-montage rules (18 of their saved reels) and chose, for rule 10, "Hold, or loop if asked": 7 of 18 references hold the last shot, 6 of 18 loop. `CLAUDE.md` §4a named an end card and a fade as the endings a brief can ask for, and a loop was not named, so a brief had no line to ask for one.
+
+**What changed:**
+- `CLAUDE.md` §4a: "An end card, a fade or a loop (the last shot flows back into the first) only when the brief asks for one".
+- `projects/_template/brief.md`, the `Ending` line: a loop added as an option, only when the director asks for one.
+- `studio/styles/place-montage/STYLE.md` (git-ignored): approved 2026-12-01. Reference habits that break a studio rule are named as not adopted: a library song baked into the export (the guide-copy route of §4c stands), landscape and sideways delivery files, and graded looks as a default.
+- `studio/styles/craft-lesson/STYLE.md` (git-ignored): approved 2026-12-01 with all ten rules, and no rule file changed for it. The director kept the studio's tight speech cut for lessons (§4b); captions stay 2–4 words a line, labels stay out of the top 220 px, and the comment-keyword ask is not adopted.
+- `studio/styles/ride-film/STYLE.md` (git-ignored): approved 2026-12-01 with all ten rules, and no rule file changed for it. The director kept the studio's framing by the footage (effects-playbook §B): the boxed 16:9 frame is offered first on landscape ride footage, full frame first on vertical.
+- `studio/BACKLOG.md`: a stacked top/bottom layout added to the boxed-picture presets item.
+- `studio/reviews/reel-concepts-breakdown-2026-11-30.md`: the answers recorded.
+
+**Tested.** Text only: every replacement matched once in a dry run before it was written, and the changed lines were read back.
+
+**Not built yet.** No script checks a loop (that the last frames match the first, and that the music joins); the reviewer judges it by eye on the end strip. `storyboard.py` and `preview_edl.py` have no loop preview.
+
+## 0.17.0 — 2026-12-01
+**A poem, a letter or slow narration may carry each spoken line as one subtitle line of 3–8 words, and the spoken-poem style is approved with all ten rules** (minor, safe mid-reel: only a reel whose brief says `Voice pacing: poem / letter / slow narration` can use the longer line, and every other reel keeps 2–4 words a line. could-not-go-home-diwali is not affected. voice-led-pilot may use it if its brief names that pacing).
+
+**Why.** The director's answer on 2026-12-01 to the spoken-poem round. 18 of the 22 poem reels in their "Reel Concepts" collection show each spoken line as one line of 3–8 words, and the studio's 2–4 word line would break a poem's line in two. A style profile can't override a studio rule, so the line length was asked as its own question, and the director chose the exception (`studio/reviews/reel-concepts-breakdown-2026-11-30.md`). The other nine rules were asked in three groups, each with an "all of these" choice. They kept all of them.
+
+**What changed:**
+- **`CLAUDE.md` §3 (V5 row)**: the exception, keyed to the brief's `Voice pacing`. The safe zone is unchanged: the references' subtitle position at 85–96 % of the height is not adopted, and poem subtitles sit at 67–83 %.
+- **`scripts/caption_lint.py --poem-lines`**: a caption line WARNs above 8 words in place of 4, and a caption of more than one line WARNs. The reading-rate limits are unchanged. `--max-line-words` still overrides the limit.
+- **Pointers**: effects-playbook §E (captions), skill Phase 5 step 5, the brief template's `Voice pacing` line, and the lint's line in `CLAUDE.md` §5.
+- **`studio/styles/spoken-poem/STYLE.md`** (git-ignored): `Status: approved 2026-12-01`, ten rules. Rules 2, 3, 5 and 10 point to the studio rules they match (§4a, §4b). Rule 4's first cut stops at the studio's 4 s. Rules 7, 8 and 9 name the reference habits that are not adopted: 16:9 and 4:3 delivery files, graded looks as a default, library songs and peaks above −1 dBTP.
+- **Review file and backlog**: the answers recorded; five styles and the pass-3 list B1–B12 still wait for the director.
+
+**Tested.** `caption_lint.py` on a four-caption sample. Without the flag, lines of 6, 9 and 5 words WARN. With `--poem-lines`, the 6-word line passes, the 9-word line WARNs, and a two-line caption WARNs as "a poem subtitle is one line". The report names the mode. Exit 0 in both runs (WARN only).
+
+**Not built yet.** No script reads the brief's `Voice pacing` to turn the flag on: the editor passes it. The lint is still not in the pregate. A lower limit (a line under 3 words) is not flagged.
+
+## 0.16.0 — 2026-12-01
+**Every reel now ends plain by default: the last shot held or a cut to black, with an end card or a fade only when the brief asks. The city-portrait style is approved with all ten rules** (minor, safe mid-reel: an approved brief's ending stands, and a reel takes the new default at its next brief. could-not-go-home-diwali, at Checkpoint 2 on v11e, keeps the ending its brief has. voice-led-pilot hasn't planned its pictures yet, so its brief takes the new default).
+
+**Why.** 0.15.0 recorded plain endings (X4) as not adopted and seven city-portrait rules as dropped. That was a misreading: the director had ticked one box per question. Asked again on 2026-12-01, with an "all of these" choice in each group, they kept every rule and adopted X4. The evidence is the same study: the director's saved "Reel Concepts" reels hold their last shot or go to black, with no end cards (`studio/reviews/reel-concepts-breakdown-2026-11-30.md`, finding 8).
+
+**What changed:**
+- **Ending (X4), `CLAUDE.md` §4a.** New rule for all reels: the last shot held, or a cut to black. An end card or a fade only when the brief asks for one.
+- **Pointers to it.** `effects-playbook.md` §E and skill Phase 2: music-montage type defaults to a title only (it was a title and an end card). `cinematic-montage` playbook: a title only, and the dip to black at the end is the brief's pick. `story-montage` playbook: the thank-you card and the fade to black at the end only when the brief asks.
+- **Brief template.** A new `Ending` line (the last shot held · a cut to black · a dip to black · an end card), and the effect-list default names the plain ending.
+- **`studio/styles/city-portrait/STYLE.md`** (git-ignored): approved with all ten rules. Rules 6, 7 and 8 keep the part that agrees with the studio (hard cuts at real speed; night by practical light with no grain; one title at 18–22 % of the height). The references' zoom-blurs and flashes, graded looks and type in the top 10 % are named as not adopted.
+- **`/learn-style` §4.** Rule rounds are asked in groups of two or three, each with an "all of these" choice, and what is dropped is read back before it's written.
+- The 0.15.0 entry and the study's answers block carry correction notes.
+
+**Tested.** Text only: no script changed. A search of the rule files finds no place that still makes an end card or a dip to black the default. The pregate's `end-card` span type stays, for briefs that ask for one. No reel has ended under the new rule yet.
+
+**Not built yet.** No script checks that an export has no end card when its brief has none; the reviewer judges the ending against the brief. The other six style profiles and the pass-3 list B1–B12 wait for the director.
+
+## 0.15.0 — 2026-12-01
+**The director's first decisions from the "Reel Concepts" study are in the rules: poem pauses stay, a boxed picture is a brief option, one named flicker run is allowed, and the hook can hold its first shot** (minor, safe mid-reel: new options and one new pregate span type, and no default changes for a reel already briefed. No reel in flight uses a style profile, a flicker run or a boxed picture; the voice-led pilot may use the pause exception if its brief says so).
+
+**Why.** The director's saved "Reel Concepts" collection (111 reels, `studio/reviews/reel-concepts-breakdown-2026-11-30.md`) differs from the studio's rules in five places. They went to the director as X1–X5 on 2026-11-30. Four were adopted. The fifth, plain endings as a studio default (X4), was not, so endings stay as the brief and the playbook set them. *(Corrected in 0.16.0: the director had ticked one box per question; X4 is adopted.)*
+
+**What changed:**
+- **Pauses (X1), `CLAUDE.md` §4b.** A poem, a letter or slow narration keeps the voice's own pauses, and picture cuts land inside them, one shot a phrase. False starts, fillers and repeated takes are still cut. Every other spoken reel keeps the 0.25 s rule. The brief template has a new `Voice pacing` line that says which one applies.
+- **Hook (X5), `CLAUDE.md` §4a.** The hook's motion can be movement inside the shot or a line of type coming on, as well as a push-in, flash B-roll or a title card. The first cut may come as late as 4 s when the opening shot is the reel's strongest.
+- **Boxed picture (X2), `effects-playbook.md` §B.** The brief may place the picture as a 16:9, 4:3 or square window with the type in the bars, on any footage. Vertical footage still defaults to full frame, and the director picks per reel. `CLAUDE.md` §3 (V1 row), skill Phase 2 and the brief template's Framing line point to it.
+- **Flicker run (X3), `effects-playbook.md` §0 and §D.** A burst of hard cuts with shots of 0.13–0.4 s is a designed move: at most one per reel, after 3 s, day footage only, named on the effect list. The default stays none.
+- **`scripts/pregate.py`:** a new designed-span type, `flicker-run` (allows `luma_jump`, `white`, `blur_dip`). Two runs, or a run that starts before 3 s, are refused with a message. `review-gate.md` names the type. That the run sits on day footage isn't checked by script; the reviewer judges it.
+- **`studio/styles/city-portrait/STYLE.md`** (git-ignored): approved by the director with rules 1 (one narrator from 0 s), 5 (cuts in the narrator's pauses) and 9 (captions of 2–4 words). The other seven were dropped, so the studio's own defaults cover them. *(Corrected in 0.16.0: the director kept all ten.)*
+
+**Tested.** `pregate.py` on a 6 s test clip with white flashes at 3–4 s: with `--designed 3-4:flicker-run` the frame scan passes (15 flags, each expected by the span); without the span it fails on the same flags. Two runs, a run at 1 s and an unknown type are each refused. No reel has used a flicker run, a boxed picture or the pause exception yet: the first one reports in a CR.
+
+**Not built yet** (`studio/BACKLOG.md`): storyboard and preview presets for boxed pictures, the pause map and cut-by-phrase planner, a script check for day footage under a flicker run. The other six style profiles wait for the director's keep, change or drop.
+
+## 0.14.4 — 2026-11-30
+**The style measure counts cuts inside the picture when a reference sits in black bars** (patch, safe mid-reel: `learn_style.py` only; `teardown.py` and the teardown loop's numbers don't change; no reel in flight uses a style profile).
+
+**Why.** Most of the director's "Reel Concepts" references don't fill 9:16: the picture is a 16:9, 4:3 or square box with black above and below. ffmpeg's scene score is taken over the whole frame, so the bars dilute it and the 0.15 threshold misses real cuts. Tested on 111 references against shot counts ten reader agents made on the frames (18 of those spot-checked by HQ): on the 15 references with a card layout, the whole-frame count was within 20 % of the reader's on 5, and its median error was a factor of 1.8.
+
+**What changed in `scripts/learn_style.py`:**
+- **A reference whose picture is a card for more than half its runtime takes its pace from the card's own cuts.** Cuts, cuts per minute, shot lengths, first cut, bursts and the hook rows all use them. The per-reference row marks the pace `(card)`, `report.json` gets `pacing.pace_from`, and the whole-frame numbers stay in `pacing.whole_frame_raw`.
+- A one-take card (no cut inside the picture) now reports 0 cuts instead of "pace not measured".
+- Split screens are unchanged: a seam's panels over-read (33 against 16 shots on one reference), so they are still shown beside the whole-frame count, never used for it.
+
+**Tested** on the same 111 references: card references within 20 % of the reader's count 5 → 9 of 15, median error factor 1.8 → 1.15, closer on 9 and further on 2 (both are text cards, where a change of type reads as a cut). References without bars: 66 of 92 within 20 % before and after.
+
+**Still open** (BACKLOG): bars without a card layout; type changes counted as cuts; dark footage (one night reference needed a 0.06 threshold); `teardown.py` and `analyze_footage.py` detect on the whole frame too.
+
+## 0.14.3 — 2026-11-30
+**The style measure stops mis-reading split screens, cards, first frames and clipped audio** (patch, safe mid-reel: `learn_style.py` only; the teardown loop's numbers don't change).
+
+**Why.** The third pass over the director's "AI" collection (`studio/reviews/ai-saved-pass3-2026-11-30.md`, tool A1) found places where `learn_style.py` wrote a wrong number as if it were measured: a split-screen reference read as 0 cuts; a "first cut" at 0.03 s that is the file's first frame; clipped references pulling the pooled true peak to −0.7 dBTP, above the studio's own −1 limit; cards on black pulling the luma down; flash bursts counted as pace. The "Reel Concepts" study runs it on 111 references next, so these went first.
+
+**What changed in `scripts/learn_style.py`:**
+- **Picture layout per reference**, as a share of the runtime: full, card (a shorter picture on black, with its box in % of height), split (with the seam's height) or other.
+- **A split or card reference gets each region's changes per minute**, and how much of the time that region's picture moves. A reference whose whole-frame cuts can't be counted says "can't measure", never 0, and is left out of the pooled pace. Its old pacing keys are null and the raw detections stay in `pacing.whole_frame_raw`.
+- **A cut before 0.10 s is dropped** (the file's first frame) and listed in `pacing.dropped_start_cuts`. `teardown.measure()` takes `min_cut_s` for this; its default 0 keeps `teardown.py` as it was.
+- **Bursts**: 4 or more cuts inside 2 s (a flash montage or an embedded sample). A second pace row counts each burst once.
+- **Hook rows**: cuts in the first 7 s, their share of all cuts, the longest hold after the hook.
+- **True peak**: references above −1 dBTP are counted and left out of the pooled target. With none left, the profile says to deliver at −1 dBTP.
+- **A card on black** has its luma, contrast and saturation marked "not a grade target" and left out of those rows.
+- **First visual change stays by eye.** The measured value agreed within 0.5 s with 30 of 48 by-eye readings (62 %), so it is kept per reference as `hook.first_visual_change_s_experimental` and never pooled.
+- `.claude/skills/learn-style/SKILL.md` step 2 and `CLAUDE.md` §5 name the new rows.
+
+**Tested** (HQ's own run, after the builder's):
+- Six references (5, 10, 12, 26, 29, 42) against the saved baseline: all 39 old report keys are still there. First cut 0.04 → 0.83 s, 0.03 → 9.93 s and 0.03 → 1.9 s, each matching the by-eye reading. The 0-cut split screen now reads "can't measure", split 87 %, seam at 65.8 % (66 by eye). The card reads 92 % card, box 30.3–70.9 % (30–71 by eye). Seams on the other three are within about 3 points of the by-eye reading, except reference 10 (61.7 against 55–60).
+- All 49, from the builder's run, its output read by HQ: cuts a minute 20.2 → 20.25 (n 48), first cut 2.2 → 2.53 s, luma 0.42 → 0.45 (n 38), true peak −0.7 dBTP (n 49) → −1.7 (n 12; 37 peak above −1 dBTP, 11 above 0).
+- A 16:9 clip with no transcript: transcribed locally, read as 16:9, full 100 %, first cut where the vertical source has it.
+- `teardown.py --ref … --ours …`: the same numbers as before.
+
+**Not covered:**
+- The thresholds were tuned on these same 49 references. "Reel Concepts" is the first set they haven't seen.
+- A filmed monitor or the edge of an inset or card can read as a seam (7 of 49), a soft-edged split can be missed (2 of 49), and one seam read 64 % against 43 % by eye. The layout shares are a first sort; the by-eye Layout row decides.
+- A region's changes are counted over the whole runtime, not only while that layout is on screen. Animated changes inside a panel aren't counted.
+- Dropping the start cut moves the speech-at-cut rows a little on three references.
+- `teardown.py`'s own report still lists a first-frame detection as the first cut (backlog).
+- Each reference takes 1.2–1.6× as long to measure.
+
+**Reels in flight.** None affected: no reel has an approved style profile yet.
+
+## 0.14.2 — 2026-11-30
+**On-screen text is checked before it is rendered** (patch, safe mid-reel: a new optional check, not in the pregate).
+
+**Why.** Third pass over the director's "AI" collection (`studio/reviews/ai-saved-pass3-2026-11-30.md`, tool A2): captions, cards and titles are rendered to overlays and nothing reads the words again. The references show the faults this lets through: a card with 58 words on screen for 3.5 s, a name spelled two ways, a number on screen that differs from the number spoken.
+
+**What changed:**
+- **`scripts/caption_lint.py`** (new, standard library only): reads a JSON list of text items (`id`, `kind` caption / card / title, `text`, `start`, `end`, optional `box`), or with `--subs` the two subtitle files reels keep in `analysis/`. Checks: reading rate, time on screen under 0.4 s, more than 4 words on a caption line, the Instagram safe zone (with a box), caption words not spoken (with `--transcript`), a number that differs from the spoken one, a name one or two letters off a listed name (`--names`), two items at once in the first 3 s. Writes `caption_lint.md` and `.json`; exit 0 PASS or WARN, 1 FAIL, 2 couldn't run.
+- **Reading rate is set by kind.** A card or title is read cold: WARN above 3 words a second, FAIL above 4. A caption follows the voice, which runs 3.0–4.3 words a second in the references, so it gets WARN above 5 and FAIL above 6. One limit of 4 for everything failed both shipped reels' speech-synced subtitles.
+- **`SKILL.md`** Phase 5 step 5 and **`CLAUDE.md`** §5 name the check.
+
+**Tested.** Built by a subagent, re-run by HQ. A 14-item bad fixture: exit 1, with the 58-word card, the misspelled name, the box in the bottom band, the 6-word line, the 0.32 s item and the hook overlap each reported; a clean fixture: exit 0. With the fixture's transcript: a caption number that differs from the spoken one FAILs, a card number WARNs, unspoken caption words WARN. Rate limits on a 5-item fixture: caption 5.5 words/s WARN, 7.0 FAIL; card 3.5 WARN, 4.5 FAIL; warn above fail: exit 2. Real files, read-only: Goddess `subtitles_v1.json` (29 items) passes; Pujo `subtitles_v17.json` (18 items) fails on one subtitle, 7 words in 1.16 s.
+
+**Not covered.** No rendered overlay is read: the check sees the text and times it is given. The safe zone, names and hook overlap ran on made-up data only. Hindi and Hinglish number words, fractions, and captions in a different script from the speech aren't compared. Not wired into `pregate.py`.
+
+**Reels in flight.** Voice-led pilot: may run it before its caption render; nothing changes if it doesn't.
+
+## 0.14.1 — 2026-11-30
+**A depth blur added in post is measured before review; the reviewer checks depth; the gate benchmark is queued** (patch, safe mid-reel: a reel changes only when its shot map names `depth_blur`).
+
+**Why.** CR-20261130 (Men Sit Alone, sent at the director's request): the reel was posted with a sharp tree standing on a blurred lawn, after a gate PASS that read the tree's edge as the AI model's own. The director: "these things have to be kept in mind. The review gate benchmarking has to be better."
+
+**What changed:**
+- **`scripts/depth_consistency.py`** (new): compares a blurred clip with its unblurred source, block by block, and fails a thing that keeps more than 2× the sharpness of the ground it stands on (REVIEW when it touches the frame's top or side edge). Writes a JSON, a sharpness map and crops.
+- **`scripts/pregate.py`**, step 3c: runs the probe on every shot whose map entry has `depth_blur`, a string (the unblurred source, when `clip` is the blurred clip) or `{"blurred": …, "source": …}` (when `clip` is the camera file). A FAIL or a probe that can't run fails the pregate. Each blurred shot gets a full-rate strip, and the review scope names the depth verdicts. A map without the field behaves as before.
+- **`.claude/agents/reel-reviewer.md`:** new inputs (`depth/` files, `depth_<shot>` strips) and a checklist item, "Depth and focus: same distance, same softness".
+- **`review-gate.md`:** the `depth_blur` map field; the probe in the pregate's list; a PASS doesn't cover a post depth blur the map doesn't name; a director catch after a PASS is a benchmark case.
+- **effects-playbook §B, "Depth blur added in post"**, with a pointer in `motion-and-ai.md` §3: camera depth first, the lens in an AI still's prompt second, a post blur last and only when the probe passes; when a thing fights the depth, regenerate without it and ask the director about the removal in the same question. CLAUDE.md §5 lists the probe in the pregate.
+- **`studio/BACKLOG.md`:** the review-gate benchmark (`studio/review-bench/`, `scripts/review_bench.py`), queued.
+
+**Tested** on Men Sit Alone's files (read only):
+- the posted bench clip (`dof/03_lens_bg.mp4`): FAIL, 4.5× and 2.6×, run alone and through the full pregate on the posted export `men-sit-alone_v5c_mix.mp4`;
+- a second variant (`dof/03_lens.mp4`): FAIL, 6.9–8.2×;
+- the version with the tree blurred (`dof/03_dof.mp4`): PASS alone, and through the full pregate with `--look`: overall PASS, a `depth_03_AI_bench` strip, and the scope line "depth-and-focus verdicts needed on 1 blurred shot(s)";
+- the unblurred clip against itself: PASS, "no blur found";
+- pregate wiring on five hand-made maps: both `depth_blur` forms, a missing source file and a malformed entry (both "didn't run" FAIL rows), and a map without the field (no row, no `depth/` folder).
+
+**Not done:**
+- The benchmark and the phone-size crop in the Instagram UI mock (backlog).
+- The probe doesn't find things wrongly blurred, and a wrongly sharp thing touching the in-focus subject merges with it. A subject whose feet are hidden behind a nearer blurred thing is untested.
+- The bookseller and portrait clips were measured (one FAIL at 3.1× on `01_lens.mp4`), but which file fed each blur isn't confirmed, so they aren't counted as tests.
+- The pregate flags for the Men Sit Alone runs were reconstructed by HQ, not taken from the reel's own run.
+- No reel has run a full review with the new checklist item yet.
+
+## 0.14.0 — 2026-11-29
+**The voice-led flow, opt-in for one pilot reel; VoiceStudio generation tested** (minor, safe mid-reel: only a reel that records `Flow: voice-led (pilot)` changes; every other reel keeps the footage-first flow).
+
+**Why.** The director approved the voice-led pipeline proposal for a first test ("Approve, test it").
+
+**What changed:**
+- **`studio/plans/voice-led-pipeline-2026-11-29.md`:** status approved for one pilot. New sections:
+  - **Pilot run sheet.** The order is words (⏸ Checkpoint 0), voice (⏸ Checkpoint 0b), radio edit, pictures, then an LTX draft for a missing shot, run by HQ. Then the normal Checkpoint 1 onward, and a retro with fixed measures.
+  - **Generation window.** Check memory before any VoiceStudio or LTX run. LTX runs only with Premiere closed, and the director quits Premiere, never a session. One window at a time, announced in `project.md`.
+- **Skill Phase 0:** the `Flow` choice. A reel is `footage-first` unless it's the pilot, and a session never opts a reel in by itself. `projects/_template/project.md` gained the `Flow` row, and CLAUDE.md §0 a one-line pointer.
+- **`scripts/vo_render.py`:**
+  - `--transcribe` maps VoiceStudio's language names to Whisper codes ("Hindi" → `hi`) and runs once per language. It used to pass "English" straight to Whisper, which refused it, and the script still exited 0. A failed transcription now exits with an error.
+  - It unloads VoiceStudio's model after every run (`--keep-loaded` to skip). With the model loaded, free memory was 38 %; once it was unloaded, 51 %.
+
+**Tested** (`projects/_hqtest/renders/vo_smoke/`, git-ignored):
+- OmniVoice with the bundled Demo Voice rendered 2 lines with Premiere open: English (3.25 s, −19.0 LUFS) and Hindi in Devanagari (2.07 s, −16.7 LUFS). Both peak at −3.0 dBTP.
+- The run took 47 s with the model load.
+- Whisper read the lines back word for word. One Hindi word came back as जाकता instead of जागता; listen for it at the voice checkpoint.
+- Auto-unload works: no models were loaded after the run.
+
+**Not done:**
+- VoxCPM2 and Bengali.
+- The clone.
+- The LTX extend test.
+- The pilot reel itself, which starts now in its own session.
+
+## 0.13.0 — 2026-11-29
+**Learned from the director's "AI" collection: style profiles, a fresh-eyes plan review, voiceover from VoiceStudio placed in the music's gaps** (minor, safe mid-reel: every addition is opt-in at the next brief; nothing already approved or exported changes).
+
+**Why.** The director: learn the knowledge in the 49 reels saved in "AI", then develop each skill and tool around the studio's own (VoiceStudio, the local video tool) and change how reels are made.
+- **How the reels were studied:**
+  - All 49 were read in the director's Chrome (read-only), downloaded with their OK (git-ignored) and transcribed locally.
+  - Every reel got a note on tools, steps, claims, cost and relevance, with full-resolution frames for repos and commands.
+  - The claims that change decisions were checked against primary sources.
+- **Knowledge base:** `studio/reviews/ai-saved-knowledge-2026-11-29.md`, with what to build, what to trial and what to skip, and why.
+
+**What changed:**
+- **`/learn-style` skill + `scripts/learn_style.py`** (reel 12, "teach Claude your editing style").
+  - Measures 5–12 references, picked by outlier ratio (reel 23), into `studio/styles/<profile>/STYLE.md`.
+  - The numbers reuse `teardown.py`'s measures: pace, shots, motion, picture, loudness. New speech measures: words per minute, share with speech, first word, words in the first 3 s, pauses, the speech gap at cuts, cuts inside a word. It also records the picture shape after bars.
+  - Rows filled by eye from the sheets: layout, captions, type, colour, graphics, voice, music.
+  - Tested on 4 explainer references: 213 wpm, 10.5 words in the first 3 s, 0.25 s speech gap at cuts, 38 % of cuts inside a word.
+  - `studio/styles/` is git-ignored except its README.
+- **`brief-goldfish` agent** (reel 13, "plan with an elephant, review with a goldfish"). Before Checkpoint 1 it reads only the brief, EDL, storyboard, playbook and profile, and lists gaps, contradictions and missed edge cases. Skill Phase 2, step 6.
+- **`scripts/vo_render.py`.** The brief's VO line table → VoiceStudio CLI → `audio/vo/<id>.wav` (silence trimmed, 48 kHz mono, peak −3 dBFS) plus `vo_manifest.json`, with optional local word timings.
+  - It refuses a voice that isn't `own`, `designed` or `consented: …`, and a non-commercial engine (OmniVoice, CC-BY-NC) on a commercial reel.
+  - Rules and dry run tested; the finish step measured −3.0 dBTP. Generation itself isn't tested yet: it waits on swap (Premiere open).
+- **`scripts/music_gaps.py`** (reel 10: edit to the music, put dialogue in its gaps). It finds the music's quiet and sparse breaks (−6 dB under the local level, ≥ 0.6 s, edges snapped to `beats.json`) and places VO lines in order, each waiting at most 4 s. Lines that don't fit are marked to duck under the music. Tested on the dum-durga track: it found the two real breaks (17–18.7 s, 59–63 s).
+- **Skill (`cinematic-reel/SKILL.md`):**
+  - Phase 2: `Style:` from an approved profile; step 3b, generated VO with voice rights, licence, AI label and gap placement; step 6, goldfish review; Remote Control for checkpoints from the phone (never in bypass mode).
+  - Phase 5: the caption grouping rule (never split a name, a number and its unit, a verb and its particle, or an idiom; captions made locally).
+- **effects-playbook §A1:** judge and adjust in the order exposure → white balance → contrast → saturation (reels 5–6).
+- **CLAUDE.md §5:** the four new tools, with the voice consent and licence rule.
+
+**Not adopted (needs the director's OK, see the knowledge base §2):**
+- Instagram Edits for Mac's MCP server: Instagram library music in an agent edit; not installed; persistent config.
+- The DaVinci Resolve MCP: Resolve Studio is paid and not installed.
+- HTML design checkers for HyperFrames; Graphify; CodexBar; a scheduled weekly HQ digest.
+
 ## 0.12.1 — 2026-11-15
 **Night shots keep the camera's exposure; the black point takes near-black to black** (patch, safe mid-reel: a reel picks it up at its next grade round. Nothing already exported changes).
 

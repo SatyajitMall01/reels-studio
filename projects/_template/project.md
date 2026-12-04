@@ -6,6 +6,7 @@
 | Status | brief → proposal → approved → rough cut → polish → exported → packaged → done |
 | Reel type | talking-head · music-montage · hybrid |
 | Playbook | cinematic-montage · creator-explainer · … |
+| Flow | footage-first · voice-led (pilot) |
 | Arch version | |
 | Pilot | yes |
 | Current round | 0 |

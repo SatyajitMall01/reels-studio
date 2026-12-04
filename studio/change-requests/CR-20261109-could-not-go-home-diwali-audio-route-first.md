@@ -6,7 +6,7 @@
 | Arch version | 0.9.1 |
 | Type | skill |
 | Severity | polish |
-| Status | open |
+| Status | done (v0.23.0); the interview's question order is unchanged |
 
 ## What happened
 In Round 1 the director answered "30–45 s" for length, then said the soundtrack would be "an IG library song: the same as the reference's".
@@ -31,4 +31,7 @@ The skill asks for length (Round 1 Q4) before the soundtrack (Q7) and checks the
 3. **`instagram-strategy.md`:** a line on "Original audio" that is really a commercial song: library route vs reuse route, and that using another creator's audio needs their OK (director profile).
 
 ## HQ decision
-<!-- HQ fills this in. -->
+**Done** (HQ, 2026-12-03, checked against the files on studio v0.22.0).
+- **Already in the rules.** CLAUDE.md §4c says to check the audio's Instagram page in Phase 1, not at posting.
+- **Added in v0.23.0** (patch; safe mid-reel: wording only): `SKILL.md` Phase 1 checks the audio's Instagram page before the cut is planned, and `instagram-strategy.md` points to it.
+- **Not changed.** The order of the interview questions; queued in `studio/BACKLOG.md`.

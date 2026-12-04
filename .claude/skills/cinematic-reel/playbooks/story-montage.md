@@ -18,7 +18,7 @@ The reference's shot length changes by section, never by habit. Measured medians
 | **Breather** | median 2.2 s | 1.5–2 s | A small human or funny moment (the 7-Eleven onigiri) |
 | **Calm / sacred** | **locked 2.06 s** (1.86–2.14) | one bar per shot | The VO says time slows, and the cutting does: one shot per bar. 2.06 s is a 4/4 bar at ≈ 117 BPM |
 | **Theme statement** | 3 shots of 2.0 s | 2 shots | Split screen with native-language words (below) |
-| **Ending** | 2–4 s holds | 2–3 s holds | Golden or blue hour, the landmark, silhouettes, one human gesture (a high-five). Then the thank-you card |
+| **Ending** | 2–4 s holds | 2–3 s holds | Golden or blue hour, the landmark, silhouettes, one human gesture (a high-five). Then the thank-you card, if the brief has one |
 
 - **The character is the thread.** They never speak to camera. Their reactions (looking up, laughing, eating, taking a photo) punctuate the B-roll every 10–15 s in the reference; in a reel, every 5–8 s.
 - **Pick B-roll for people and texture:** shallow-focus environmental portraits of locals, hands at work, fire and steam, signage. The reference has very few empty wides.
@@ -44,10 +44,10 @@ The reference's shot length changes by section, never by habit. Measured medians
 3. **Split screen for the theme.** "Two faces, one city": the frame splits into the two worlds.
    - Landscape splits left/right; **9:16 splits top/bottom**. Put the two clips on V1/V2. On each, Crop Top 25 % and Bottom 25 % (this keeps the middle band, 960 px). Then set Position Y −480 for the upper clip and +480 for the lower one. Verify by a still.
    - The native-language words sit in each half.
-4. **Thank-you card** in the local language on black at the end ("ขอบคุณมากนะ กรุงเทพฯ"; for Kolkata "ধন্যবাদ কলকাতা"), 2–3 s. Then end.
+4. **Thank-you card**, only when the brief asks for one (CLAUDE.md §4a, v0.16), in the local language on black at the end ("ขอบคุณมากนะ กรุงเทพฯ"; for Kolkata "ধন্যবাদ কলকাতা"), 2–3 s. Then end.
 
 ## Transitions
-- **Hard cuts everywhere.** The only exceptions are the match cut into colour and a fade to black at the end. No dissolves, no flashes, no light leaks. The sizzle and the stutter supply the energy.
+- **Hard cuts everywhere.** The only exceptions are the match cut into colour and, where the brief places one, a fade to black at the end (CLAUDE.md §4a). No dissolves, no flashes, no light leaks. The sizzle and the stutter supply the energy.
 
 ## Sound (provisional: the reference had no audio)
 - **The VO leads.** A1 peaks −6…−3 dB; music on A3 ducked to −18…−22 dB under the VO, about −8 dB in gaps (CLAUDE.md §2 table).

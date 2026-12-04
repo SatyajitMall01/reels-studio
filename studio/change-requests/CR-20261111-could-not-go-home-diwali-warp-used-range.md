@@ -6,7 +6,7 @@
 | Arch version | 0.10.2 |
 | Type | skill · rule |
 | Severity | polish (the reel shipped over-cropped, shaky shots until the director complained) |
-| Status | open |
+| Status | done (v0.23.0) |
 
 ## What happened
 At Checkpoint 2 (v3c), the director's notes were:
@@ -45,4 +45,6 @@ Scripts: `analysis/es/rewarp_v3d.jsx`, `build_v3d.jsx`.
 4. **Optional:** a `scripts/` helper that re-places a clip in a stab sequence over a given range, adds Warp with Result/Method/Smoothness/Max scale, waits for status 408 and returns the auto-scale. This reel's version is `analysis/es/rewarp_v3d.jsx` plus `warp_status_v3d.jsx`.
 
 ## HQ decision
-<!-- HQ fills this in. -->
+**Done** (HQ, 2026-12-03, checked against the reel's `log/rounds.md`).
+- **Added in v0.23.0** (patch; safe mid-reel: wording only): effects-playbook §0 says to trim a clip to the frames the reel plays, plus 2-frame handles, before Warp analyses it, and never to stabilise a whole take and trim it afterwards. `SKILL.md` Phase 5 points to it. HQ softened the 110 % wording after reading the reel's log.
+- **Queued in `studio/BACKLOG.md`:** a pregate crop check for a Warp-stabilised shot.

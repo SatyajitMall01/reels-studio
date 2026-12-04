@@ -18,18 +18,18 @@
 - **Slow-mo: off by default** (§0). Real slow motion needs 50/60 fps footage. Synthetic (Timewarp or Optical Flow) only when the director picks it on a phone sample of that shot, and only on calm shots. *Source:* the C076 smear in v8; ghosts and "painted" faces in 6 of 7 reels.
 
 ## Type and graphics
-- **A title and an end card only**; beat words only when the director supplies words that mean something. *Source:* the v1 words "DUM · DUM · DURGA" read as meaningless.
+- **A title only**, and an end card when the brief asks for one (CLAUDE.md §4a, v0.16); beat words only when the director supplies words that mean something. *Source:* the v1 words "DUM · DUM · DURGA" read as meaningless.
 - **Animated title** with HyperFrames: focus-pull settle, the profile's DIN Condensed Bold in cream, gold glow (or a dark halo for a calm reel), placed per shot and **never on the subject** (`motion-and-ai.md` §1).
 - **Text behind the subject:** only from the brief's effect list, at most one signature moment, on a steady hold of an idol or person against a contrasting background (`text_behind.py`). *Source:* "MAA" behind the folk Durga in puja-night-2.
 
 ## Transitions
-- **Hard cut by default.** A dip to black at the end. A flash on a big hit or a whip on fast motion only from the brief's effect list (effects-playbook §0).
+- **Hard cut by default.** The reel ends on its last shot held or a cut to black (CLAUDE.md §4a); a dip to black only where the brief places one. A flash on a big hit or a whip on fast motion only from the brief's effect list (effects-playbook §0).
 - **Never stack decorative looks**: no light leaks plus rays plus particles, and no Premiere *Light Leaks* transition (it strobes). *Source:* the v8 review and the pilot's QA. Dissolves only where the brief asks for them.
 
 ## Sound
-- **The music leads.** Peaks −1…−3 dB, no ducking; natural sound muted or at −20 dB or quieter (CLAUDE.md §4c).
-- **Swishes and whooshes: yes, but only on real fast motion**: a whip, a fast pan, a snap move or a flash transition. **Never under text or titles, and never just because a shot starts.** At about −13 dB in the mix, the level the director asked for in puja-night-2 ("louder swishes": raised from −18/−17 to −13 dB).
-- **Risers into the big hits.** A sub-boom or bass drop on the 1–2 biggest accents, at −15…−18 dB.
+- **The music leads.** Peaks −1…−3 dB, no ducking; natural sound muted or at −20 dB or quieter (CLAUDE.md §4c). A planned drop-out (effects-playbook §F) isn't ducking: it's an edit of the music at one moment, on the brief's effect list like any designed move.
+- **Swishes and whooshes: yes, but only on real fast motion**: a whip, a fast pan, a snap move or a flash transition. **Never under text or titles, and never just because a shot starts.** At about −13 dB in the mix, the level the director asked for in puja-night-2 ("louder swishes": raised from −18/−17 to −13 dB). With a sound plan (cut-in sound, effects-playbook §F), −13 dB is the starting level: the plan reports each swish's level against the song, and a move of more than 3 dB from −13 goes to the director as an A/B before it ships.
+- **Risers into the big hits.** A sub-boom or bass drop on the 1–2 biggest accents, at −15…−18 dB. With a sound plan, the boom's tuning and level come from the plan, and each of those accents may take a drop-out when the effect list names it.
 - **Prepare every SFX** with `sfx_prep.py` (trim leading silence, peak −3 dBFS), and place it by its **transient**, not its file start.
 - **Mixed version:** −14 LUFS ± 2, true peak ≤ −1 dBTP (`verify_render.py`; `--fix-loudness`). The IG version without music is judged on peak only.
 

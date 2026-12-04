@@ -20,6 +20,7 @@
 
 ## Type and graphics
 - **Captions:** word-exact on the kept words, 2–4 words a line, inside the safe zone (CLAUDE.md §3). Hero type 88–110 px at 1080×1920; caption block about 280–320 px above the bottom, clear of the Instagram buttons.
+  - **Caption height trial (the director's pick, 2026-12-01; not run yet):** on the next talking-head reel, show the director the same 5 s twice, with the caption block at 66–75 % of height (where their saved references put it) and at today's 84 %. No rule changes until they pick.
 - **A card never covers the face.** Measure where the face sits per shot and put cards opposite it. If the copy won't fit, make it a lower line rather than shrinking the card.
 - **One hero element at a time.** Enter in 0.4 s (ease-out), exit in 0.35 s; no bounces, no 3D flips, no animated blur.
 - **Lists aren't panels:** each item becomes its own beat (pills beside the head, one animation per number).
@@ -47,4 +48,5 @@
 - No clipped words at any cut: once the audio cut audit exists, run it and fix to 0 issues.
 - No pause over 0.25 s unless the brief marks it.
 - No card or caption over the face, in any frame.
+- A chapter bar, strap, lower third, callout, inset, count-up stat or font-swap word is a brief option (effects-playbook §E, v0.20), never a default.
 - No sound without a visible cause; no whoosh under text.
