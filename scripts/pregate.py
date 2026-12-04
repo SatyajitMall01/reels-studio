@@ -41,6 +41,14 @@ script can see. This runs them first, and the reviewer is only called on a clean
                         on blurred ground (the Men Sit Alone bench tree, CR-20261130)                       FAIL → stop
                         A region at the frame's edge → REVIEW. Every blurred shot gets a full-rate strip, and
                         depth/<shot>_map.jpg + _crops.jpg go to the reviewer.
+  3d. caption_lint.py   the reel's on-screen text, when --text (the items list) or --subs is passed (v0.24.1):
+                        reading rate, words a line, the safe zone when an item has a box, words and numbers
+                        against --transcript, names against --names. A FAIL finding (too fast to read, inside an
+                        Instagram band, a wrong number on a caption, a misspelled name)                    FAIL → stop
+                        (--allow-text <item id> only for a FAIL that project.md says stands; it then reads WARN)
+                        A WARN finding → WARN: the reviewer reads those lines (text/caption_lint.md).
+                        Without --text or --subs the row is SKIP: pass the list whenever the reel shows captions,
+                        cards or titles, or nothing has read the words on that export.
   4. render_diff.py     with --reviewed: what changed since the last version that PASSED the gate, so the review can
                         be focused. Not merely the previous export: after an unreviewed in-between version the
                         scope would miss changes (kolkata v8 → v8b missed the title). --prev is the old name.
@@ -49,7 +57,7 @@ script can see. This runs them first, and the reviewer is only called on a clean
                         REVIEW shot, in strips/. 2 fps sheets can't show an 8 Hz jerk; these can.
 A check that crashes or leaves no output counts as a FAIL. Old outputs in -o are cleared first.
 
-Writes into -o: shots.json (from the map, for the gate), <export>_VERIFY.md, scan.json, fidelity/, diff.json, watch/
+Writes into -o: shots.json (from the map, for the gate), <export>_VERIFY.md, scan.json, fidelity/, diff.json, watch/, text/
 and PREGATE.md, which says PASS/FAIL and the review scope. Exit 1 on FAIL.
 
 Usage (from the studio root):
@@ -58,7 +66,9 @@ Usage (from the studio root):
       --fps 25 --expect 29.84 --designed 0-1.56:step-print 27.3-29.84:end-card [--window 0,505,1080,810] \
       [--reviewed projects/<reel>/renders/exports/<reel>_v3.mp4 --reviewed-map projects/<reel>/analysis/map_v3.json] \
       [--allow 01_C010] [--allow-noise 05_C044] [--exclude-band 0.72,0.82] [--look] [--profile ig-quiet|ig-silent] [--min-mbps 12] \
-      [--sfx-cues projects/<reel>/analysis/sfx_cues_v4.json]
+      [--sfx-cues projects/<reel>/analysis/sfx_cues_v4.json] \
+      [--text projects/<reel>/analysis/text_items_v4.json] [--subs projects/<reel>/analysis/subtitles_v4.json] \
+      [--transcript <words.json>] [--names <names.txt>] [--poem-lines] [--allow-text <item id> ...]
 --designed takes typed spans in seconds of reel time, T0-T1:type. Types and the scan flags each one expects:
   fade (black, luma_jump) · end-card (black, frozen, luma_jump, blur_dip, white) · title (frozen, blur_dip, luma_jump)
   step-print (frozen; plus the hold-shift check) · flash (luma_jump, white, blur_dip) · transition (blur_dip, luma_jump)
@@ -150,6 +160,55 @@ def fused_row(export: Path, plan: Path, fused_ids: list[str], out: Path) -> tupl
                        "(lined up before reading)" if late else ""))
 
 
+def text_row(items: Path | None, subs: Path | None, transcript: Path | None, names: Path | None, poem_lines: bool,
+             allow: list[str], fps: float, out: Path) -> tuple[str, str]:
+    """3d. The reel's on-screen text, read by caption_lint.py: (result, detail) for the row. FAIL when the check didn't
+    run, or a finding is a FAIL on an item --allow-text doesn't name. WARN when findings are left to read: a WARN
+    finding, a FAIL that --allow-text lets stand, or an --allow-text id that has no FAIL (a stale allowance would
+    hide the next one). Otherwise PASS. The safe zone is only checked on items that carry a box."""
+    args = [str(HERE / "caption_lint.py")] + ([str(items)] if items else [])
+    if subs:
+        args += ["--subs", str(subs), "--fps", f"{fps:g}"]
+    if transcript:
+        args += ["--transcript", str(transcript)]
+    if names:
+        args += ["--names", str(names)]
+    if poem_lines:
+        args.append("--poem-lines")
+    rc, txt = run(args + ["-o", str(out)])
+    cj = out / "caption_lint.json"
+    if rc not in (0, 1) or not cj.exists():                 # 0 PASS or WARN, 1 FAIL; 2 is "couldn't run"
+        return "FAIL", f"didn't run: {last_line(txt)}"
+    rep = json.loads(cj.read_text())
+    finds = rep.get("findings", [])
+    bad = [r for r in finds if r["severity"] == "FAIL" and r["id"] not in allow]
+    stand = [r for r in finds if r["severity"] == "FAIL" and r["id"] in allow]
+    warn = [r for r in finds if r["severity"] != "FAIL"]
+    stale = sorted(set(allow) - {r["id"] for r in stand})
+
+    def some(rs: list[dict], n: int) -> str:
+        said = [f"{r['id']} at {r['time']} s: {r['check']}: {r['what']}".replace("|", "/") for r in rs[:n]]
+        return "; ".join(said) + (f"; and {len(rs) - n} more" if len(rs) > n else "")
+
+    notes = len(rep.get("not_compared", []))
+    tail = (f"; {notes} note(s) on what wasn't checked" if notes else "") + " (text/caption_lint.md)"
+    if bad:
+        return "FAIL", some(bad, 6) + (f"; plus {len(stand)} allowed and {len(warn)} WARN" if stand or warn else "") + tail
+    parts = []
+    if stand:
+        parts.append(f"{len(stand)} FAIL allowed by --allow-text: " + some(stand, 4))
+    if warn:
+        by: dict[str, int] = {}
+        for r in warn:
+            by[r["check"]] = by.get(r["check"], 0) + 1
+        parts.append(f"{len(warn)} WARN (" + ", ".join(f"{k} {v}" for k, v in sorted(by.items())) + "): " + some(warn, 4))
+    if stale:
+        parts.append("--allow-text names " + ", ".join(stale) + ", which has no FAIL: drop it")
+    if parts:
+        return "WARN", "; ".join(parts) + " → the reviewer reads those lines" + tail
+    return "PASS", f"{rep.get('items', 0)} text item(s) read, no finding" + tail
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("export", type=Path)
@@ -177,7 +236,17 @@ def main() -> None:
     ap.add_argument("--no-fidelity", action="store_true")
     ap.add_argument("--sfx-cues", type=Path, help="the sound effects as placed, when the --map has no EDL audio list: "
                                                     "[{id, file, start, in, dur, gain_db}] (sfx_sync.py), or sound_plan.py's cues.json as it is")
+    ap.add_argument("--text", type=Path, help="the reel's on-screen text for caption_lint.py: a JSON list of items "
+                                               "[{id, kind, text, start, end, box}] (captions, cards, titles)")
+    ap.add_argument("--subs", type=Path, help="a subtitles file for caption_lint.py (frame cards or blocks), with or without --text")
+    ap.add_argument("--transcript", type=Path, help="word-level transcript: caption_lint.py compares words and numbers with the speech")
+    ap.add_argument("--names", type=Path, help="names and terms, one a line: caption_lint.py catches a misspelled one")
+    ap.add_argument("--poem-lines", action="store_true", help="a poem, a letter or slow narration: one subtitle line of 3-8 words")
+    ap.add_argument("--allow-text", nargs="*", default=[], metavar="ID",
+                    help="text items whose caption_lint FAIL stands on purpose (say why in project.md); each then reads WARN")
     a = ap.parse_args()
+    if (a.transcript or a.names or a.poem_lines or a.allow_text) and not (a.text or a.subs):
+        sys.exit("--transcript, --names, --poem-lines and --allow-text go with --text or --subs")
 
     if not a.export.exists():
         sys.exit(f"No export {a.export}")
@@ -185,7 +254,7 @@ def main() -> None:
     out.mkdir(parents=True, exist_ok=True)
     for old in ("scan.json", "diff.json", "PREGATE.md", "shots.json", "motion.json", "strips.json", "quality.json", "QUALITY.md"):
         (out / old).unlink(missing_ok=True)
-    for old in ("fidelity", "watch", "strips", "sfx", "depth", "fused"):
+    for old in ("fidelity", "watch", "strips", "sfx", "depth", "fused", "text"):
         shutil.rmtree(out / old, ignore_errors=True)
     smap = json.loads(a.map.read_text())
     smap = smap["shots"] if isinstance(smap, dict) else smap         # an EDL (preview_edl.py) or a plain map
@@ -402,6 +471,14 @@ def main() -> None:
                 rows.append((result, "fused_check", detail))
                 hard_fail |= result == "FAIL"
 
+    # 3d. the words on screen
+    if not (a.text or a.subs):
+        rows.append(("SKIP", "caption_lint", "no text list: pass --text or --subs when the reel shows captions, cards or titles"))
+    else:
+        result, detail = text_row(a.text, a.subs, a.transcript, a.names, a.poem_lines, a.allow_text, seq_fps, out / "text")
+        rows.append((result, "caption_lint", detail))
+        hard_fail |= result == "FAIL"
+
     # 4. what changed
     scope = "full review (first review of this cut)"
     changed: list[str] = []
@@ -459,6 +536,9 @@ def main() -> None:
     if any(c == "fused_check" for _, c, _ in rows):
         md += ["", "Some effects sit on the song's own hit (fused). sfx_sync can't find those, so `fused/FUSED_CHECK.md` reads each "
                "one's level in its own band: it goes to the reviewer with `sfx/SFX_SYNC.md`, and a WARN there is a time to listen at."]
+    if any(c == "caption_lint" and r != "SKIP" for r, c, _ in rows):
+        md += ["", "The reel's on-screen text was read by `caption_lint.py`: `text/caption_lint.md` goes to the reviewer. A WARN there "
+               "is a line to read on the sheets, and its last section lists what it couldn't check (no box, no transcript, no names file)."]
     (out / "PREGATE.md").write_text("\n".join(md) + "\n")
     for r, c, d in rows:
         print(f"{r:5s} {c:16s} {d}")

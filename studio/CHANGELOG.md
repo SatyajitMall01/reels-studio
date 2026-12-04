@@ -1,5 +1,37 @@
 # Studio Changelog
 
+## 0.24.1 — 2026-12-05
+
+**Wiring: the brief template now asks for the voice source, the style profile and the delivery, and the pregate reads the reel's on-screen text.** (patch, safe mid-reel: a pregate run without `--text` or `--subs` gains one SKIP row and nothing else in it changes. The template lines reach new briefs only.)
+
+**Why.** The skill-usage audit (`studio/reviews/skill-usage-audit-2026-12-05.md`) found pieces that were built and that nothing asked for. Seven style profiles are approved, and the brief template had no `Style:` line, so the newest brief names none. `vo_render.py` asks whose voice it is, and the brief never recorded it. A 16:9 reel had no line to say so. `caption_lint.py` had never run in full on a reel, because only the editor's memory called it. The director said "Yes, fix wiring".
+
+**What changed:**
+- `projects/_template/brief.md`, three lines in §1:
+  - **Voice source:** on camera, a recorded voiceover, a generated one (the director's own voice, a designed voice, or a person with written consent and where the record is kept, with the engine and its licence), or none;
+  - **Style:** the approved profile the reel aims at and any row it breaks on purpose, or "none fits" with the reason;
+  - **Delivery:** an Instagram Reel at 1080×1920 by default. Anything else is an override with a change request, because the checks assume 9:16.
+- `scripts/pregate.py`, a new row `caption_lint` (step 3d):
+  - `--text <items.json>` and `--subs <subtitles>` take the files `caption_lint.py` read before the overlay render, with `--transcript`, `--names` and `--poem-lines` passed through. The report goes to `text/` in the pregate folder.
+  - A FAIL finding fails the pregate. `--allow-text <item id>` is for a FAIL that `project.md` says stands: it then reads WARN. An allowance that matches no FAIL also reads WARN, so a stale one can't hide the next FAIL.
+  - Without a text list the row reads SKIP and says to pass one when the reel shows captions, cards or titles.
+- `scripts/tests/test_pregate_text.py` (new): 12 cases on made text.
+- Rule text: CLAUDE.md §5 (the text check and the pregate list), `SKILL.md` Phase 5 step 5, `review-gate.md` steps 2 and 3, `reel-reviewer.md` (the reviewer gets `text/caption_lint.md`, and reports a SKIP on a reel that has text), `docs/GUIDE.md` and its PDF.
+- `studio/reviews/skill-usage-audit-2026-12-05.md` (new) and `projects/_hqtest/tools/skill_usage_scan.py` (new): the audit and the scan it was read from. `studio/BACKLOG.md` has its 15 items; four are done here.
+
+**Tested.**
+- `scripts/tests/test_pregate_text.py`: ALL PASS. A clean list passes; a card too fast to read, a card in the bottom band and a misspelled name fail; an allowed FAIL, a long caption line and a stale allowance read WARN; an allowance on another item doesn't cover the FAIL; a missing file reads "didn't run"; subtitles in frames are read; the pass-through flags are refused without a text list, before any output.
+- A real export (`men-sit-alone` v2b `_IG`, 30 s, 25 fps), old pregate against new with the same arguments: `PREGATE.md` differs by the one SKIP row, and `scan.json`, `motion.json`, `quality.json` and `shots.json` are byte-identical. That export fails its frame scan in both, as it did in the reel.
+- The same export with a real reel's subtitles file (29 lines): the row reads PASS, and `PREGATE.md` tells the reviewer to read `text/caption_lint.md`.
+- A second real subtitles file (18 lines) straight through `caption_lint.py`: 1 FAIL (7 words in 1.16 s) and 3 WARN (five-word lines). That reel is finished and isn't touched; it shows the check finds real things.
+
+**Not built yet.**
+- **No reel has passed the pregate with `--text` on its own export.** The first one reports in a change request.
+- **The safe zone is still 1080×1920 only.** A 16:9 reel leaves `box` out, so its title-safe zone is checked by eye. This waits on the open 16:9 change request.
+- **The pregate can't tell that a reel has text.** A reel with captions and no `--text` gets SKIP, not FAIL. The reviewer is told to report it.
+- **Nothing checks the three new brief lines.** The goldfish review reads the brief and may flag an empty one; no script does.
+- The other 11 audit items are open in `studio/BACKLOG.md`: the word check in `vo_render.py`, the 16:9 and LTX change request, one bar for voice consent, the tools not yet proven on a reel.
+
 ## 0.24.0 — 2026-12-04
 
 **Cut-in sound: on a music-led reel the brief can now have each sound effect placed and levelled against the song, with a pregate check for effects that sit on the song's own hit.** (minor, safe mid-reel: off unless a brief turns it on. A reel with no fused cue gets the same pregate rows and exit code as before, and no reel in flight uses it.)

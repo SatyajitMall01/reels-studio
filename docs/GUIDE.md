@@ -328,7 +328,7 @@ Levels are in section 8 and section 12.
 
 ### 7.10 Phase 7b: the review gate
 Before you see any cut, **a reviewer on a different model** watches it, and the editor never grades its own work:
-1. `scripts/pregate.py` runs the scripted checks in minutes: the file check, an every-frame defect scan, a camera-shake audit, a picture-quality probe against your saved references, the camera check, a sound-effect sync check, what changed since the last version, and review sheets.
+1. `scripts/pregate.py` runs the scripted checks in minutes: the file check, an every-frame defect scan, a camera-shake audit, a picture-quality probe against your saved references, the camera check, a sound-effect sync check, a check of the on-screen text, what changed since the last version, and review sheets.
 2. The `reel-reviewer` agent judges the cut blind against the brief.
 3. Claude fixes or answers every blocker and major, then reruns the gate (at most two loops, plus one focused check of the last fixes).
 
@@ -458,6 +458,7 @@ AI video is the **last step** of the bad-footage ladder, for shots the footage c
 - `camera_fidelity.py`: each shot against its camera file;
 - `sfx_sync.py`: every placed sound found in the export;
 - `fused_check.py`: an effect placed on the music's own hit, checked against the sound plan (only on a reel with cut-in sound);
+- `caption_lint.py`: the on-screen text (reading rate, words a line, safe zone, words and numbers against the speech, names), when Claude passes the reel's text list;
 - `render_diff.py`: what changed since the last reviewed version;
 - 2 fps review sheets, plus full-rate strips of the hook, the designed spans, every shot marked REVIEW and every quality WARN.
 

@@ -7,12 +7,15 @@
 ## 1. The idea
 - **Reel type:** talking-head · music-montage · hybrid (sets the editing rules, CLAUDE.md §4)
 - **Voice pacing (spoken reels):** tight (dead air over 0.25 s is cut: the default) · poem / letter / slow narration (the voice's pauses stay and cuts land in them, CLAUDE.md §4b; subtitles may be one line of 3–8 words a spoken line, §3)
+- **Voice source:** on camera · a recorded voiceover (who) · a generated voiceover (`scripts/vo_render.py`): the director's own voice, a designed voice, or a person with written consent (who, and where the record is kept), with the engine and its licence (CLAUDE.md §5) · none
 - **Playbook:** cinematic-montage · creator-explainer · … (`.claude/skills/cinematic-reel/playbooks/`). **Overrides:** any playbook rule this reel changes, with the reason, or "none"
+- **Style:** the approved profile this reel aims at (`studio/styles/<profile>/STYLE.md`), with any row it breaks on purpose and why · "none fits", with the reason (skill Phase 2)
 - **One-line concept:**
 - **Story arc:** (setup → turn → payoff)
 - **Goal:** (what the viewer should feel or do)
 - **Audience:**
 - **Target length:**
+- **Delivery:** Instagram Reel, 1080×1920 (the default, CLAUDE.md §3). Any other screen or size is an override: say what and why here and file a change request, because the checks assume 9:16
 
 ## 2. Hook (0–3 s)
 - **Line / moment:** (talking-head: quote + timecode · music-montage: shot + timecode + accent beat)

@@ -239,6 +239,24 @@ Left over from the CRs closed in v0.23.0:
 - **Screen-lesson reels: not now** (the director, 2026-12-03; `CR-20261203-creator-study-01-screen-tutorial-profile`). The screen-focus pane and the stacked-screen reading above stay at the back of the queue.
 - **Not adding crash zoom or subject flash**: not built or tested, and both overlap moves already on the effect list.
 
+## From the skill-usage audit (2026-12-05, `studio/reviews/skill-usage-audit-2026-12-05.md`)
+
+- [x] **`Style:` line in the brief template** (done v0.24.1): seven profiles are approved and `SKILL.md` Phase 2 says the brief names one, but `projects/_template/brief.md` has no line for it. The newest brief names none. The line takes a profile, or "none fits" with the reason.
+- [x] **Voice-route line in the brief template** (done v0.24.1, as `Voice source`): recorded, the director's own, designed or consented, with the engine and its licence. `vo_render.py` asks for it; the brief doesn't.
+- [x] **Delivery line in the brief template** (done v0.24.1): Instagram 9:16 by default. Anything else waits on the 16:9 decision below.
+- [x] **`caption_lint.py` in the pregate** (done v0.24.1: `--text` / `--subs`, row `caption_lint`, `scripts/tests/test_pregate_text.py`). Still open: no reel has passed the pregate with `--text` on its own export, the safe zone is 1080×1920 only, and a reel with text and no list gets SKIP, not FAIL.
+- [ ] **Word check in `vo_render.py`**: transcribe each take and compare it with its line, and fail a take that lost words. On the newest reel the engine dropped most of a line (15 words came out as 4) and the script reported a clean render. Needs a Hindi line and an English line in its test, and a tolerance for Hinglish spellings.
+- [ ] **Decide `CR-20261204-shadi-embarrassment-photo-story-16x9-ltx`** (open): a 16:9 screen delivery (sequence, title-safe zone, `verify_render.py --profile screen`, the 9:16 assumptions in `caption_lint.py`, `storyboard.py`, `preview_edl.py` and the pregate); LTX for reel sessions (who may open a generation window, a shared runner in `scripts/`, a section in `motion-and-ai.md`); the photo-story playbook once the reel is approved.
+- [ ] **One bar for voice consent** (the director decides): the rule says "written consent" and not what proof is enough. The pilot holds posting until the voice owner confirms from his own account; the newest reel accepted typed names on the director's word. Then say in `voicestudio-fit` how a document is recorded, since VoiceStudio's own field takes only spoken audio.
+- [ ] **A natural, expressive generated voice**: the pilot is on hold for it and the newest reel's clone drew the same note. Test VoxCPM2 (a model download: the director's OK first), and write down what makes a good clone reference (a clean voice note, not a stage recording: 1.58× slower, fails on lines of 1.5 s or less).
+- [ ] **Shared radio-edit tool**: both voice reels wrote their own (`voice-led-pilot/tools/radio_edit.py`, `shadi-embarrassment/tools/radio_edit.py`). Compare the two, then decide whether `music_gaps.py` grows or a new script lands. With it, say whether the voice-led order is still one pilot (CLAUDE.md §0).
+- [ ] **Music search**: `sfx_fetch.py search` was borrowed to find licensed songs. Either name that use in its help and in effects-playbook §F, or add a music mode with the licence file it writes.
+- [ ] **An EDL for a reel built from rendered pages**: `sound_plan.py`, `storyboard.py` and `preview_edl.py` read only the studio's shot EDL. Wait for the newest reel's own EDL v1 before deciding.
+- [ ] **Hinglish transcription**: with the language on auto, Whisper read a Hinglish take as English and garbled it, and the Hindi pass was worse. Measure both passes on two Hinglish takes before `subs_translate.py` or the transcript check in `caption_lint.py` is trusted on one.
+- [ ] **Prove the unproven tools on the next reels** (audit §4 D): `pause_map.py`, `graphic_blocks.py`, `subs_translate.py`, `split_stack.py`, `wipe_compare.py`, `double_exposure.py`, `text_behind.py --card`, `sound_plan.py` with `fused_check.py`, and a full `caption_lint.py` run. First chance: the review wipe at the Diwali v11 Checkpoint 2. Each first use reports in a CR.
+- [ ] **`photo_prints.py`**: no reel has used it, and the one reel that shows photos as prints built its own pages. Ask that reel's retro why, then fix the tool or drop it from the story-montage playbook.
+- [ ] **Re-run the scan** (`projects/_hqtest/tools/skill_usage_scan.py`) after each finished reel, and update the audit's tables.
+
 ## Known gaps
 - Music-montage runs on CLAUDE.md §4c rules, which haven't been tested in Premiere yet. The first pilot validates them.
 - The guard hook was installed 2026-10-16. Its deny path hasn't been confirmed from a real reel session yet. The first pilot should hit it once, on purpose.
