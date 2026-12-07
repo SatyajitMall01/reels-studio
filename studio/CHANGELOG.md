@@ -1,5 +1,21 @@
 # Studio Changelog
 
+## 0.26.0 — 2026-12-08
+
+**One pilot reel may be made wholly of AI shots: the all-AI pilot, with local LTX from the director's own photos.** (minor, safe mid-reel: nothing changes for any other reel.)
+
+**Why.** The director asked on 2026-12-08 for a complete AI reel and chose, in HQ's question rounds: the director as the only character, helmet on with the face never seen; each shot started from one of the director's own real photos; local LTX only, free; music only; one reel by another creator as the style to follow. The AI-shot rules cap a reel at 4 generated shots and 24 s, under 25 % of the runtime and never two in a row, as the last step of the bad-footage ladder, so a reel session could not have made it.
+
+**What changed.**
+- `motion-and-ai.md` §3, a new block, "The all-AI pilot": for one pilot reel (`Flow: all-ai (pilot)`), the ladder, the 4 shots and 24 s caps, the 25 % share and "never two in a row" are lifted. It may use only the v0.25.0 identity route, from the director's own photos, with no paid generation. A time budget (shots × up to 3 seeds × 8 minutes) is approved at Checkpoint 1 in place of a money cap. Everything else stays: each shot in the brief as "AI-generated", the director's yes on each clip, at most 3 seeds, never proof, the AI label at posting.
+- The same block says what a reference reel may give (the pattern only: its frames are never a control clip), and that a slow push or pan is made in the edit, because `control` builds only a turn of up to 6°.
+- `CLAUDE.md` §0, the skill's Phase 0 "Flow" line and the `project.md` template's Flow row name the pilot.
+- `studio/BACKLOG.md`: the pilot, what it needs from HQ, and what HQ checked on copying movement from a clip (a depth clip needs no download; no pose estimator is installed; a start still is still missing).
+
+**Tested.** Nothing new was run: this is a rule for one pilot. It rests on the identity route as tested for v0.25.0 (one photo, 1280×704, 73 frames, two seeds).
+
+**Not tested.** A whole reel on the route; a subject with no face in view; a push, pan or drift built into the control clip; full-size portrait; how the pregate's camera check reads a reel with no camera clips. The pilot's friction log, change requests and retro report them.
+
 ## 0.25.0 — 2026-12-06
 
 **A real photo of real people can be brought to life on this Mac with the faces held: a brief option, `scripts/ltx_identity.py`.** (minor, safe mid-reel: nothing changes for a reel that doesn't pick it.)

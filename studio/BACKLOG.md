@@ -264,11 +264,12 @@ Left over from the CRs closed in v0.23.0:
   - full-size portrait (704×1280, 73 frames): only a 384×640, 1 s run exists;
   - a push-in and a pan built into the control clip, and a turn past 6° (the script refuses them until tested);
   - a second photo and a third seed, so `check`'s lines (faces 0.90 / 0.80, brightness 15 %, frozen under 0.40) rest on more than one photo;
-  - an action bigger than a smile, from a pose or depth control clip made from a real moving clip;
+  - an action bigger than a smile, from a pose or depth control clip made from a real moving clip. Checked 2026-12-08: the MLX port makes no control clips itself; Depth Anything V2 Small (ONNX, already on disk in two reel folders) ran at 0.10 s a frame with the studio's onnxruntime, so a depth clip needs no download; no pose estimator is installed (Swift is, so Apple's built-in body pose could be tried). A start still of the person in the clip's first pose is still needed, and LTX can't draw one;
   - the reel's other failures: a face the photo hides, a small source picture, art on a wall;
   - the fused adapter mode, `--single-stage` and the denser edge map.
 - [ ] **Waits on the director** (`CR-20261205-shadi-embarrassment-ltx-real-people`): the prompt rules for plain image-to-video of real people (proposal 1; HQ hasn't tested them), and promoting the reel's retime and plate/type helpers (proposal 3).
 - [ ] **Still not adopted:** plain LTX image-to-video and extends in a reel session (`CR-20261204-shadi-embarrassment-photo-story-16x9-ltx`, item 3, answered for the identity route only). The director's verdict on LTX at large is open.
+- [ ] **The all-AI pilot (v0.26.0, started 2026-12-08):** one reel made wholly of LTX shots from the director's own photos, helmet on, music only (`motion-and-ai.md` §3, "The all-AI pilot"). Its retro decides whether the flow spreads. It needs from HQ, when the director asks: the push-in and pan test above (its reference moves on slow drifts, and `control` builds only a turn), and a look at how `check` and the pregate's camera check read a reel with no faces and no camera clips.
 - [ ] **First use reports back:** the first reel on the route puts its `check` numbers in a change request, and HQ re-reads the lines. The check isn't a pregate row: its sheet goes to the reviewer by hand.
 
 ## Known gaps

@@ -27,6 +27,7 @@ interview director  →  analyse clips + references  →  YOU write brief.md + E
 - `project.md` is the running log: approved hook, EDL, versions, notes from each review round. Update it after every round so the next session can pick up cold.
 - The full step-by-step workflow is the `/cinematic-reel` skill (`.claude/skills/cinematic-reel/SKILL.md`).
 - **Voice-led pilot (v0.14, opt-in):** one pilot reel runs words → generated voice → radio edit → pictures instead (skill Phase 0, "Flow"; `studio/plans/voice-led-pipeline-2026-11-29.md`). Every other reel keeps the flow above.
+- **All-AI pilot (v0.26, opt-in):** one pilot reel is made wholly of AI shots, each started from one of the director's own real photos with local LTX. The per-reel AI shot caps are lifted for that reel only (`.claude/skills/cinematic-reel/motion-and-ai.md` §3, "The all-AI pilot"). Every other reel keeps the AI-shot rules as written.
 
 ## 0.1 Studio governance: HQ session vs reel sessions
 
