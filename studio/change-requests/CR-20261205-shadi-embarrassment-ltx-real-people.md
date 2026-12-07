@@ -6,7 +6,7 @@
 | Arch version | 0.24.0 |
 | Type | skill (`motion-and-ai.md`) · script |
 | Severity | workaround |
-| Status | open |
+| Status | partly done (v0.25.0): an identity route for real photos is a brief option (`scripts/ltx_identity.py`, `motion-and-ai.md` §3); the prompt rules of proposal 1 and the helpers of proposal 3 wait on the director, in `studio/BACKLOG.md` |
 
 ## What happened
 19 LTX-2.3 local scenes (q4, distilled, 1280×704, 24 fps), each made from a real photo of real people (the groom and his friends). Eight needed a retake. Every failure came from the action or the camera, not the model's quality:
@@ -44,3 +44,9 @@ Also:
    - check every scene at 100 % at start, middle, end and every head turn.
 2. **A budget line:** LTX local at about 12 min per 5 s scene on the 24 GB Mac, sequential only, Premiere and VoiceStudio unloaded, with a generation window logged in `project.md`.
 3. **Promote the reel's helpers to `scripts/`** if HQ wants them: the scene retime (minterpolate 4× with even-motion picking) and the `--finish` plate/type split. Both are inside `projects/shadi-embarrassment/tools/build_reel.py` today.
+
+## HQ decision
+**2026-12-06, v0.25.0, in part.** HQ tested scene s46 with an edge control clip and the Union Control adapter (`studio/reviews/ltx-cinema-repos-2026-12-05.md` §6), and the director said "Yes, add it".
+- **Proposal 1, answered another way for the main case.** The reel's own retake of s46 (a static camera and small actions in the prompt, first frame only) scored a face match of 0.44–0.51, and one face read as someone else by the end. The control-clip route scored 0.94–0.99, and held the faces through a 6° turn. So the rule that went in is the route, not the prompt block: `motion-and-ai.md` §3, "A photo of real people brought to life", with `scripts/ltx_identity.py`. Its "check at 100 % at start, middle and end" is the script's `check` sheet.
+- **Still open, for the director:** the rest of proposal 1's prompt rules (no push-in on a source under about 800 px, hidden faces, wall art), which HQ hasn't tested and which the route doesn't cover; and proposal 3's helpers.
+- **Proposal 2, for this route only:** the rule gives the time (7 to 8.5 minutes for 3 s), Premiere closed by the director, the generation window in `project.md`, and one run at a time, which the script enforces. A budget line for plain LTX waits with the rest.

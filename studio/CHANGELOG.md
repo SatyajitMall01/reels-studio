@@ -1,5 +1,43 @@
 # Studio Changelog
 
+## 0.25.0 — 2026-12-06
+
+**A real photo of real people can be brought to life on this Mac with the faces held: a brief option, `scripts/ltx_identity.py`.** (minor, safe mid-reel: nothing changes for a reel that doesn't pick it.)
+
+**Why.** The newest reel animated 19 real photos with LTX from the first frame alone, and eight needed a retake because faces drifted (`CR-20261205-shadi-embarrassment-ltx-real-people`). HQ's research found the fix already in the MLX port on this Mac: an edge control clip made from the photo, plus Lightricks' Union Control adapter (`studio/reviews/ltx-cinema-repos-2026-12-05.md`). The director approved the 0.65 GB download and a test on one photo, saw the result, and said "Yes, add it".
+
+**What the test showed** (review §6; one photo, three men seen from above, 1280×704, 73 frames):
+- Face match against the photo: 0.94–0.99 with the route, against 0.44–0.51 in the reel's accepted retake and 0.08–0.14 in its first try.
+- A 6° camera turn built into the control clip held all three faces with flat brightness. The same turn asked for in the prompt had lost a face in 0.6 s.
+- The price is action. The men smile and laugh in place; nobody waves or leans, though the prompt asked.
+- A still control clip is seed luck: one seed's brightness fell 35 % in its last half second, the other gave a nearly frozen photo.
+- Half strength is no fix: brightness pumps and the lines are lost.
+
+**What changed:**
+- `scripts/ltx_identity.py` (new), three commands:
+  - `control --photo <photo> -o <folder> [--turn <deg>] [--size WxH] [--frames N]`: writes `first.png`, `plate.mp4` (the photo with the move, no AI), `control.mp4` (its edges) and a sheet. It refuses a size that isn't a multiple of 32, a frame count that isn't 8k+1, a turn past 6°, a tinted control clip and an almost empty one. The grey step sits before the edge filter, because ffmpeg 9 otherwise draws green lines on green.
+  - `run --dir <folder> --prompt "…" [--seed 7] [--dry-run]`: runs the port's `ic-lora` with the adapter at 1.0, unfused (the port's notes: a 4-bit pack loses most of a fused adapter), offline. It refuses while Premiere is open or another LTX run is going, names any missing install, stops at a time cap, strips the sound LTX adds, and writes a `.json` sidecar with the "AI-generated" label. It has no strength switch.
+  - `check --dir <folder> --boxes "<one box per face>"`: each face against the plate (PASS at a mean of 0.90 and a lowest of 0.80, else REVIEW), brightness (WARN past 15 % of its start, with the frame), life under a still control (WARN under 0.40 frame motion), edge hold, and a sheet of 100 % crops. The lines are read off the one test photo.
+- `scripts/tests/test_ltx_identity.py` (new): 19 cases on a made photo. It needs no LTX and no real photo.
+- `.claude/skills/cinematic-reel/motion-and-ai.md` §3: a new block, "A photo of real people brought to life", with when to use it, what it gives, the six steps, what is and isn't tested, the licence, and the rules that still apply. The ladder's step 5 names it. It is the only LTX route in the studio: plain LTX image-to-video and extends stay not adopted.
+- CLAUDE.md §5 (one line), `SKILL.md` Phase 2 (the brief's generated-shots row), `docs/GUIDE.md` §13 and its script table, and the PDF.
+- `CR-20261205-shadi-embarrassment-ltx-real-people`: partly done, with HQ's decision. `CR-20261204-shadi-embarrassment-photo-story-16x9-ltx`: a note on its item 3; it stays open. `studio/BACKLOG.md`: a new section with what is left.
+- `studio/reviews/ltx-cinema-repos-2026-12-05.md` (new): the research and the test. `projects/_hqtest/tools/ltx_identity_20261205.sh` and `ltx_identity_check.py` (new): the test's own runner and measure, kept as its record.
+
+**Tested.**
+- `scripts/tests/test_ltx_identity.py`: 19 of 19. The refusals refuse; a still and a turning control build with the right frame counts, white lines on black and no black corner; the dry run prints the command; a clip that keeps the photo passes, a frozen one gets the life WARN, a clip that dims at the end gets the brightness WARN with its frame, and a face that changes reads REVIEW while the other still passes.
+- `control` on the test photo, against the control clips the test ran with: 99 % of the lines sit within 2 px, still and turning (98.6 % on the turn's last frame; the test's own plate over-turned by about a quarter of a degree, the script's ends on 6°).
+- `check` on the test's five clips gives the review's numbers: the two good recipe clips and the turning clip PASS on faces; seed 11 gets the brightness WARN at frame 67 (2.79 s); seed 7 gets the life WARN (0.26); half strength gets the brightness WARN; the reel's retake reads REVIEW (0.44–0.51).
+- `run`, end to end, once: a 384×640 portrait crop of the same photo, 25 frames, seed 7, in 62 s at a 15.7 GB peak. The clip is silent H.264, the sidecar carries the label, and `check` read the one face at 0.98 with steady brightness and the life WARN.
+
+**Not tested.**
+- **No full-length run went through the new script.** The five full clips were made by the test's own runner, which calls the same command with the same settings.
+- **Full-size portrait** (704×1280, 73 frames): only the small run above. A full-frame vertical shot is a first use.
+- **Any move but a turn of up to 6°.** A push-in, a pan and a bigger turn are refused by the script until HQ tests them.
+- **A second photo, a third seed.** The `check` lines rest on one photo.
+- **An action bigger than a smile, a hidden face, a small source picture, wall art, the fused adapter mode.**
+- **No reel has used the route.** The first one reports its `check` numbers in a change request. The check isn't a pregate row.
+
 ## 0.24.1 — 2026-12-05
 
 **Wiring: the brief template now asks for the voice source, the style profile and the delivery, and the pregate reads the reel's on-screen text.** (patch, safe mid-reel: a pregate run without `--text` or `--subs` gains one SKIP row and nothing else in it changes. The template lines reach new briefs only.)

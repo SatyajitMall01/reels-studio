@@ -257,6 +257,20 @@ Left over from the CRs closed in v0.23.0:
 - [ ] **`photo_prints.py`**: no reel has used it, and the one reel that shows photos as prints built its own pages. Ask that reel's retro why, then fix the tool or drop it from the story-montage playbook.
 - [ ] **Re-run the scan** (`projects/_hqtest/tools/skill_usage_scan.py`) after each finished reel, and update the audit's tables.
 
+## From the LTX identity test (2026-12-06, `studio/reviews/ltx-cinema-repos-2026-12-05.md` §6)
+
+- [x] **The identity route as a brief option** (done v0.25.0): `scripts/ltx_identity.py`, `motion-and-ai.md` §3, `scripts/tests/test_ltx_identity.py`. A real photo of real people, faces held by an edge control clip; faces come alive, no actions; a turn of up to 6°.
+- [ ] **Tests a reel shouldn't have to run first** (each needs Premiere closed and about 8 minutes a run):
+  - full-size portrait (704×1280, 73 frames): only a 384×640, 1 s run exists;
+  - a push-in and a pan built into the control clip, and a turn past 6° (the script refuses them until tested);
+  - a second photo and a third seed, so `check`'s lines (faces 0.90 / 0.80, brightness 15 %, frozen under 0.40) rest on more than one photo;
+  - an action bigger than a smile, from a pose or depth control clip made from a real moving clip;
+  - the reel's other failures: a face the photo hides, a small source picture, art on a wall;
+  - the fused adapter mode, `--single-stage` and the denser edge map.
+- [ ] **Waits on the director** (`CR-20261205-shadi-embarrassment-ltx-real-people`): the prompt rules for plain image-to-video of real people (proposal 1; HQ hasn't tested them), and promoting the reel's retime and plate/type helpers (proposal 3).
+- [ ] **Still not adopted:** plain LTX image-to-video and extends in a reel session (`CR-20261204-shadi-embarrassment-photo-story-16x9-ltx`, item 3, answered for the identity route only). The director's verdict on LTX at large is open.
+- [ ] **First use reports back:** the first reel on the route puts its `check` numbers in a change request, and HQ re-reads the lines. The check isn't a pregate row: its sheet goes to the reviewer by hand.
+
 ## Known gaps
 - Music-montage runs on CLAUDE.md §4c rules, which haven't been tested in Premiere yet. The first pilot validates them.
 - The guard hook was installed 2026-10-16. Its deny path hasn't been confirmed from a real reel session yet. The first pilot should hit it once, on purpose.

@@ -45,7 +45,7 @@ These are three capabilities HQ tested on 2026-10-18 (v0.5.1), inspired by the "
 - The model is trained on people, so check every new subject type on a still first. Running `remove-background` on a single `.png` takes seconds.
 
 ## 3. AI-generated video (OpenRouter → Google Veo 3.1 Lite or Gemini Omni 1.2 Flash, no audio)
-**Claude makes no frames.** Claude (Fable 5.2 included: "Text and images → text", checked 2026-11-10) plans the shot, writes the prompt, picks the anchor stills and checks every frame of the draft. The frames come from a paid video model through `gen_video.py`.
+**Claude makes no frames.** Claude (Fable 5.2 included: "Text and images → text", checked 2026-11-10) plans the shot, writes the prompt, picks the anchor stills and checks every frame of the draft. The frames come from a paid video model through `gen_video.py`, or, for a photo of real people, from LTX on this Mac (`ltx_identity.py`, below).
 
 **The bad-footage ladder** (director, 2026-11-10). When a moment's footage is missing or bad, go down this list and stop at the first step that works. Record the steps tried in the brief's AI row:
 1. **Fix it locally, free:**
@@ -56,7 +56,7 @@ These are three capabilities HQ tested on 2026-10-18 (v0.5.1), inspired by the "
 2. **Another take** of the same moment from the director's pool.
 3. **Free stock**, video and photos, when the director allows stock for the reel (below).
 4. **A code-built shot** (HyperFrames, simple 3D) when the moment can be graphic.
-5. **A paid AI shot from stills**: Veo 3.1 Lite for a new shot, Gemini Omni for the frames *between* two good stills.
+5. **An AI shot from stills**: Veo 3.1 Lite for a new shot, Gemini Omni for the frames *between* two good stills (both paid). For a real photo of real people whose faces must stay theirs, the local identity route (below: free, and the photo stays on the Mac).
 
 **Policy** (director, 2026-10-18; widened 2026-11-10):
 - **Only as the ladder's last step:** for a shot the director's footage can't provide, or one whose footage and free stock are unusable after the free fixes.
@@ -150,6 +150,28 @@ These are three capabilities HQ tested on 2026-10-18 (v0.5.1), inspired by the "
   - None of the three has a negative-prompt parameter. Append " Avoid: " and the negative list to the prompt.
   - Output: 1920×1080, 24 fps, 4.04 s, no audio. Kling and Seedance return H.264, and Cinema Studio returns HEVC. `conform_clip.py` retimes and re-encodes them.
   - Stills uploaded with `media_upload` stay in the Higgsfield account.
+
+**A photo of real people brought to life: LTX on this Mac (v0.25.0, a brief option).** The director added it on 2026-12-06 after HQ's test on one photo (`studio/reviews/ltx-cinema-repos-2026-12-05.md` §6). It's the only LTX route in the studio: plain LTX image-to-video and extends aren't adopted. It's free, and the photo never leaves the Mac.
+- **When.** The brief wants a real photo of real people to move, and the faces must stay theirs. A first frame alone doesn't hold them. On the test photo, LTX given only the first frame scored a face match of 0.44–0.51 in a clip that had passed a review, with one face reading as someone else by the end. This route scored 0.94–0.99.
+- **What it gives: faces that come alive, not actions.** A smile, a laugh, a blink. Hands and bodies stay where the photo has them: nobody waved, leaned or rolled in the test, though the prompt asked. A moment that needs an action isn't for this route. Plan it as the photo with a plain move (`conform_clip.py --push`), or as a paid shot under the rules above.
+- **The camera move goes in the control clip, never in the prompt.** `control --turn <degrees>` turns the photo over the clip, up to 6°, and crops it by the zoom it prints (1.19 for 6° at 16:9). On the same photo, a prompt that asked for a rotating camera lost a face in 0.6 s. A push-in, a pan and a bigger turn aren't tested and the script refuses them: file a change request, and HQ tests the move first.
+- **How** (`scripts/ltx_identity.py`; the working folder is `projects/<reel>/renders/gen/<shot>/`):
+  1. **Control.** `control --photo <photo> -o <folder> [--turn 6]` writes `first.png`, `plate.mp4` (the photo with the move and no AI) and `control.mp4` (the photo's edges, white on black). Look at `control_sheet.jpg`: a face with no lines on it won't be held.
+  2. **Prompt.** What the photo shows, the small life wanted, and the camera as the control clip has it ("static camera; the camera does not move", or "slowly rotating"). The scene is described ungraded (`film-emulation-prompts`: no stocks, grades or grain).
+  3. **Run.** LTX needs the memory Premiere holds. Ask the director to save and quit Premiere, never close it yourself, and log the generation window in `project.md`. `run --dir <folder> --prompt "…" [--seed 7]` refuses while Premiere is open or another LTX run is going, and `--dry-run` prints the checks and the command. Three seconds (73 frames at 24 fps, 1280×704) took 7 to 8.5 minutes and 15.7 GB at peak on the 24 GB Mac. The clip comes out silent, with a `.json` sidecar that carries the label.
+  4. **Check.** `check --dir <folder> --boxes "<name:x,y,w,h per face>"` measures the clip against the plate and writes `identity.md` and `identity_sheet.jpg`:
+     - **Faces:** PASS at a mean match of 0.90 and a lowest of 0.80, else REVIEW. The sheet's 100 % crops (photo, start, middle, end) decide, and they go to the reviewer with the shot.
+     - **Brightness:** WARN when it leaves 15 % of its start. One seed of two fell 35 % over its last half second: use the part before the frame the check names, or run another seed.
+     - **Life:** WARN when a still control gives a nearly frozen photo (the other seed). Run another seed.
+  5. **Seeds.** At most 3 a shot, like drafts. If none passes, use the photo with a plain move.
+  6. **Then** bring it to the reel's frame rate by interpretation (`set_override_frame_rate`, as for a 24 fps camera clip, CLAUDE.md §3), place it as the brief frames it, and correct and grade it like any clip. `conform_clip.py` crops to 9:16, so it suits a portrait clip only.
+- **Never lower the control's strength to get action back.** At half strength one wave appeared, the brightness pumped from 55 to 32 and back, and the lines were lost. The script has no switch for it.
+- **Size.** Tested at 1280×704: a 16:9 picture, for a boxed window (effects-playbook §B) or a 16:9 delivery. A portrait size ran once, small (384×640, 1 s: the one face in frame held at 0.98 and the clip was nearly frozen). Full-size portrait (704×1280, 73 frames) hasn't been run, so a full-frame vertical shot is a first use: measure it with `check` and report it.
+- **The rest of this section applies:** the shot is in the brief as "AI-generated" and approved at Checkpoint 1, and the director approves the chosen clip; the people only as the brief allows; never proof; never two in a row; the caps of 4 shots and 24 s a reel count this route together with the paid providers. Nothing is spent, so there's no ledger line.
+- **The AI label is turned on by hand at posting.** LTX output carries no watermark, so Instagram won't detect it.
+- **Licence:** the LTX-2.3 weights and the adapter are under the LTX-2 Community License, free below $10M a year in revenue.
+- **Rests on one photo and two seeds.** Not tested: a second photo, an action bigger than a smile, a face the photo hides, a small source picture, art on a wall. The first reel to use the route records its `check` numbers in `project.md` and reports them in a change request.
+- **Needs** the LTX install, the 4-bit LTX-2.3 pack and the Union Control adapter in `.vendor/` (git-ignored; on the director's Mac since 2026-12-06). `run` names what is missing. Installs and downloads are HQ's, each with the director's OK.
 
 **Facts:**
 - 9:16 is supported, at 4, 6 or 8 s.

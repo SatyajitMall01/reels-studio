@@ -26,3 +26,4 @@ The director asked for a wedding video for a friend's groom, made from a shared 
 
 ## HQ decision
 <!-- HQ fills this in. -->
+**2026-12-06, a note, not a decision (v0.25.0).** Item 3 is answered for one route only: a reel session may run `scripts/ltx_identity.py` (a real photo of real people, faces held by an edge control clip; `motion-and-ai.md` §3), with Premiere closed by the director and one run at a time. Plain LTX image-to-video and extends stay not adopted, and `tools/ltx_run.sh` isn't promoted. Items 1 and 2 and the rest of item 3 are open.

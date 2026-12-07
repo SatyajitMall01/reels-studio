@@ -442,6 +442,7 @@ AI video is the **last step** of the bad-footage ladder, for shots the footage c
 - **Every AI shot is labelled "AI-generated" in the brief** and approved shot by shot at Checkpoint 1. Every paid run needs your yes, and AI footage is never used as proof.
 - **OpenRouter** (`scripts/gen_video.py`, Google Veo 3.1 Lite or Gemini Omni, no audio): about $0.12 for a Veo draft, then about $0.40 for the final. Caps: $4 and 4 shots a reel, $20 a month (`studio/ai-budget.json`). Each paid call is logged to `studio/ledger/ai-spend.jsonl`, which stays local.
 - **Higgsfield MCP** (optional): every call asks you first (`.claude/hooks/ask_paid_ai.py`). Caps: 90 credits a reel and 450 a month, logged in `studio/ledger/higgsfield-credits.jsonl`.
+- **A photo of real people brought to life** (`scripts/ltx_identity.py`, since v0.25, a brief option): LTX-2.3 on your Mac moves a real photo while the photo's own edges hold every face in place. It gives faces that come alive (a smile, a laugh, a blink), not actions, and a camera turn of up to 6°. It's free and the photo never leaves the Mac. Three seconds takes about 8 minutes, and you quit Premiere first. It needs the LTX install and its adapter in `.vendor/`. Instagram can't detect these clips, so the AI label is turned on by hand.
 - **Prompts describe the scene ungraded** (`film-emulation-prompts` skill), so the reel's look isn't applied twice. Each shot is conformed to the footage with `scripts/conform_clip.py` and graded in Premiere like every other clip.
 
 ---
@@ -549,6 +550,7 @@ Run Python tools with the studio's environment: `./.venv/bin/python scripts/<too
 | `photo_prints.py` | Photo-print inserts on paper |
 | `conform_clip.py` | Makes an outside clip (AI, stock) or a still reel-ready: frame rate, 1080×1920, colour matched to the footage |
 | `gen_video.py` | AI-generated shot through OpenRouter, within the caps, logged to the ledger |
+| `ltx_identity.py` | A real photo of real people brought to life with LTX on this Mac, the faces held by an edge control clip; checks each face against the photo |
 | `ae_bridge.py`, `ae_roundtrip.py` | After Effects by script: Timewarp, denoise, ramps, glow |
 | `sfx_fetch.py` | Finds, ranks and keeps CC0 sound effects from Openverse, with credits |
 | `sfx_prep.py` | Trims and normalises sound effects |
